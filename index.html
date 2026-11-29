@@ -1,0 +1,1100 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Reels Futbol Simülasyonu</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,600;0,700;1,700&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #070b14;
+            color: #f8fafc;
+            overflow-x: hidden;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .font-sport {
+            font-family: 'Chakra Petch', sans-serif;
+        }
+        /* Özel Kaydırma Çubuğu */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 9999px;
+        }
+        /* Neon Parlama Efektleri */
+        .neon-ring-shadow {
+            box-shadow: 0 0 35px rgba(56, 189, 248, 0.15), inset 0 0 35px rgba(56, 189, 248, 0.1);
+        }
+        @keyframes pulse-goal {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.08); }
+        }
+        .animate-goal {
+            animation: pulse-goal 0.5s ease-in-out infinite;
+        }
+        /* Temiz Ekran Kaydı (Reels) Modu */
+        body.reels-mode #controls-panel,
+        body.reels-mode #header-bar {
+            display: none !important;
+        }
+        body.reels-mode #main-wrapper {
+            justify-content: center;
+            min-height: 100vh;
+            padding-top: 1rem;
+            padding-bottom: 1rem;
+        }
+        body.reels-mode #exit-reels-btn {
+            display: flex !important;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-slate-900 via-[#070b14] to-black">
+
+    <!-- Üst Başlık (Reels modunda gizlenir) -->
+    <header id="header-bar" class="w-full border-b border-slate-800/80 bg-slate-950/60 backdrop-blur-md px-4 py-3 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+            <span class="text-2xl">⚽</span>
+            <h1 class="font-sport text-lg sm:text-xl font-bold tracking-wider bg-gradient-to-r from-emerald-400 to-cyan-400 bg-clip-text text-transparent">
+                REELS MAÇ SİMÜLATÖRÜ
+            </h1>
+        </div>
+        <button id="enter-reels-btn" class="flex items-center gap-1.5 bg-gradient-to-r from-pink-600 to-purple-600 hover:from-pink-500 hover:to-purple-500 text-white text-xs sm:text-sm font-semibold px-3 py-1.5 rounded-full shadow-lg shadow-pink-500/20 transition active:scale-95">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+            <span>Reels Kayıt Modu</span>
+        </button>
+    </header>
+
+    <!-- Reels Modundan Çıkış Butonu (Sadece Reels modunda sol üstte soluk görünür) -->
+    <button id="exit-reels-btn" class="hidden fixed top-3 left-3 z-50 items-center gap-1 bg-slate-900/60 hover:bg-slate-800 text-slate-300 text-xs px-3 py-1.5 rounded-full border border-slate-700/60 backdrop-blur-sm transition">
+        <span>✕ Çık</span>
+    </button>
+
+    <!-- Ana İçerik Alanı -->
+    <main id="main-wrapper" class="flex-1 w-full max-w-6xl mx-auto px-3 sm:px-6 py-4 flex flex-col lg:flex-row items-center lg:items-start justify-center gap-6">
+        
+        <!-- SOL / MERKEZ: Skorbord + Dairesel Saha (9:16 Dikey Kayıt İçin İdeal Alan) -->
+        <div id="arena-container" class="w-full max-w-[440px] flex flex-col items-center">
+            
+            <!-- Yayın Tipi Skorbord -->
+            <div class="w-full bg-slate-900/90 border border-slate-700/80 rounded-2xl p-3 shadow-2xl backdrop-blur-md mb-3">
+                <div class="flex items-center justify-between gap-2">
+                    <!-- Takım 1 -->
+                    <div class="flex items-center gap-2.5 flex-1 min-w-0">
+                        <div id="sb-t1-badge" class="w-10 h-10 rounded-full flex items-center justify-center font-sport font-bold text-sm shrink-0 border-2 shadow-md" style="background-color: #A90432; border-color: #FDB912; color: #FDB912;">
+                            GS
+                        </div>
+                        <div class="truncate">
+                            <div id="sb-t1-name" class="font-bold text-sm sm:text-base truncate text-white">Galatasaray</div>
+                            <div class="text-[10px] text-slate-400 uppercase tracking-wider">Ev Sahibi</div>
+                        </div>
+                    </div>
+
+                    <!-- Skor & Dakika -->
+                    <div class="flex flex-col items-center shrink-0 px-2">
+                        <div class="flex items-center gap-2 bg-slate-950 px-3.5 py-1 rounded-xl border border-slate-800">
+                            <span id="sb-t1-score" class="font-sport text-2xl sm:text-3xl font-bold text-white">0</span>
+                            <span class="text-slate-600 font-bold">-</span>
+                            <span id="sb-t2-score" class="font-sport text-2xl sm:text-3xl font-bold text-white">0</span>
+                        </div>
+                        <div class="mt-1 flex items-center gap-1.5">
+                            <span id="match-status-dot" class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                            <span id="sb-clock" class="font-sport text-xs sm:text-sm font-bold text-emerald-400 tracking-wider">00:00</span>
+                        </div>
+                    </div>
+
+                    <!-- Takım 2 -->
+                    <div class="flex items-center justify-end gap-2.5 flex-1 min-w-0 text-right">
+                        <div class="truncate">
+                            <div id="sb-t2-name" class="font-bold text-sm sm:text-base truncate text-white">Fenerbahçe</div>
+                            <div class="text-[10px] text-slate-400 uppercase tracking-wider">Deplasman</div>
+                        </div>
+                        <div id="sb-t2-badge" class="w-10 h-10 rounded-full flex items-center justify-center font-sport font-bold text-sm shrink-0 border-2 shadow-md" style="background-color: #002D72; border-color: #FFED00; color: #FFED00;">
+                            FB
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Gol Dakikaları Akışı -->
+                <div id="goal-timeline" class="mt-2.5 pt-2 border-t border-slate-800/80 flex flex-wrap items-center justify-center gap-1.5 min-h-[26px] text-xs">
+                    <span class="text-slate-500 italic text-[11px]">Henüz gol yok...</span>
+                </div>
+            </div>
+
+            <!-- Dairesel Saha Canvas Kapsayıcısı -->
+            <div id="canvas-wrapper" class="relative w-full aspect-square max-w-[420px] flex items-center justify-center">
+                <canvas id="simCanvas" class="w-full h-full rounded-full cursor-pointer"></canvas>
+                
+                <!-- Saha İçi Dinamik Bildirim (GOOOL! / DEVRE ARASI / MAÇ SONUCU) -->
+                <div id="overlay-banner" class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center opacity-0 transition-opacity duration-300 z-20">
+                    <div id="overlay-box" class="bg-slate-950/90 border-2 border-emerald-400 px-6 py-4 rounded-2xl text-center shadow-[0_0_50px_rgba(16,185,129,0.5)] backdrop-blur-md transform scale-95 transition-transform duration-300">
+                        <div id="overlay-title" class="font-sport text-3xl sm:text-4xl font-extrabold tracking-wider text-emerald-400">GOOOOL!</div>
+                        <div id="overlay-subtitle" class="text-sm sm:text-base font-semibold text-white mt-1">Galatasaray (24')</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Hızlı Aksiyon Butonları (Saha Altı) -->
+            <div class="w-full flex items-center justify-center gap-2.5 mt-4">
+                <button id="btn-play-pause" class="flex-1 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold py-3 px-4 rounded-xl shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2 transition active:scale-95">
+                    <span id="play-icon">▶</span>
+                    <span id="play-text">Maçı Başlat</span>
+                </button>
+                <button id="btn-restart" class="bg-slate-800 hover:bg-slate-700 text-white font-semibold py-3 px-4 rounded-xl border border-slate-700 flex items-center justify-center gap-1.5 transition active:scale-95" title="Maçı Sıfırla">
+                    <span>↻</span>
+                    <span class="hidden sm:inline">Sıfırla</span>
+                </button>
+                <button id="btn-sound" class="bg-slate-800 hover:bg-slate-700 text-white font-semibold py-3 px-4 rounded-xl border border-slate-700 flex items-center justify-center transition active:scale-95" title="Ses Efektleri">
+                    <span id="sound-icon">🔊</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- SAĞ PANEL: Takım ve Simülasyon Ayarları (Reels modunda gizlenir) -->
+        <div id="controls-panel" class="w-full max-w-[440px] lg:max-w-md bg-slate-900/80 border border-slate-800 rounded-2xl p-4 sm:p-5 backdrop-blur-md space-y-5">
+            
+            <!-- Hazır Derbi Şablonları -->
+            <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">⚡ Hızlı Derbi Seçimi</label>
+                <div class="grid grid-cols-2 gap-2">
+                    <button onclick="applyPreset('GS_FB')" class="preset-btn bg-slate-800/90 hover:bg-slate-700 border border-slate-700/80 rounded-xl p-2 text-xs font-semibold flex items-center justify-center gap-2 transition">
+                        <span class="w-2.5 h-2.5 rounded-full bg-[#A90432]"></span> GS vs FB <span class="w-2.5 h-2.5 rounded-full bg-[#002D72]"></span>
+                    </button>
+                    <button onclick="applyPreset('BJK_TS')" class="preset-btn bg-slate-800/90 hover:bg-slate-700 border border-slate-700/80 rounded-xl p-2 text-xs font-semibold flex items-center justify-center gap-2 transition">
+                        <span class="w-2.5 h-2.5 rounded-full bg-white"></span> BJK vs TS <span class="w-2.5 h-2.5 rounded-full bg-[#630D16]"></span>
+                    </button>
+                    <button onclick="applyPreset('RMA_BAR')" class="preset-btn bg-slate-800/90 hover:bg-slate-700 border border-slate-700/80 rounded-xl p-2 text-xs font-semibold flex items-center justify-center gap-2 transition">
+                        <span class="w-2.5 h-2.5 rounded-full bg-white"></span> RMA vs BAR <span class="w-2.5 h-2.5 rounded-full bg-[#A50044]"></span>
+                    </button>
+                    <button onclick="applyPreset('MCI_ARS')" class="preset-btn bg-slate-800/90 hover:bg-slate-700 border border-slate-700/80 rounded-xl p-2 text-xs font-semibold flex items-center justify-center gap-2 transition">
+                        <span class="w-2.5 h-2.5 rounded-full bg-[#6CABDD]"></span> MCI vs ARS <span class="w-2.5 h-2.5 rounded-full bg-[#EF0107]"></span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Takım Özelleştirme -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-800">
+                <!-- Takım 1 Ayar -->
+                <div class="bg-slate-950/60 p-3 rounded-xl border border-slate-800/80 space-y-2">
+                    <div class="text-xs font-bold text-slate-300">1. Takım (Ev Sahibi)</div>
+                    <input type="text" id="inp-t1-name" value="Galatasaray" maxlength="18" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-emerald-500" placeholder="Takım Adı">
+                    <div class="flex items-center gap-2">
+                        <input type="text" id="inp-t1-code" value="GS" maxlength="3" class="w-16 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-center font-bold uppercase text-white focus:outline-none focus:border-emerald-500" placeholder="KOD">
+                        <div class="flex items-center gap-1.5 flex-1 justify-end">
+                            <input type="color" id="inp-t1-c1" value="#A90432" class="w-7 h-7 rounded cursor-pointer bg-transparent border-0" title="Ana Renk">
+                            <input type="color" id="inp-t1-c2" value="#FDB912" class="w-7 h-7 rounded cursor-pointer bg-transparent border-0" title="İkinci Renk">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Takım 2 Ayar -->
+                <div class="bg-slate-950/60 p-3 rounded-xl border border-slate-800/80 space-y-2">
+                    <div class="text-xs font-bold text-slate-300">2. Takım (Deplasman)</div>
+                    <input type="text" id="inp-t2-name" value="Fenerbahçe" maxlength="18" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-emerald-500" placeholder="Takım Adı">
+                    <div class="flex items-center gap-2">
+                        <input type="text" id="inp-t2-code" value="FB" maxlength="3" class="w-16 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-center font-bold uppercase text-white focus:outline-none focus:border-emerald-500" placeholder="KOD">
+                        <div class="flex items-center gap-1.5 flex-1 justify-end">
+                            <input type="color" id="inp-t2-c1" value="#002D72" class="w-7 h-7 rounded cursor-pointer bg-transparent border-0" title="Ana Renk">
+                            <input type="color" id="inp-t2-c2" value="#FFED00" class="w-7 h-7 rounded cursor-pointer bg-transparent border-0" title="İkinci Renk">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Fizik ve Maç Ayarları -->
+            <div class="space-y-3 pt-2 border-t border-slate-800">
+                <div>
+                    <div class="flex justify-between text-xs mb-1">
+                        <span class="text-slate-400 font-semibold">Top Hızı & Kaos Seviyesi</span>
+                        <span id="lbl-speed" class="text-emerald-400 font-bold">Normal</span>
+                    </div>
+                    <input type="range" id="rng-speed" min="0.7" max="1.6" step="0.1" value="1.0" class="w-full accent-emerald-500 cursor-pointer">
+                </div>
+
+                <div>
+                    <div class="flex justify-between text-xs mb-1">
+                        <span class="text-slate-400 font-semibold">Kale Boşluğu Genişliği</span>
+                        <span id="lbl-gap" class="text-cyan-400 font-bold">42°</span>
+                    </div>
+                    <input type="range" id="rng-gap" min="28" max="65" step="2" value="42" class="w-full accent-cyan-500 cursor-pointer">
+                </div>
+
+                <div class="flex items-center justify-between pt-1">
+                    <span class="text-xs text-slate-400 font-semibold">Maç Süresi (Gerçek Zaman)</span>
+                    <select id="sel-duration" class="bg-slate-950 border border-slate-700 text-xs rounded-lg px-2.5 py-1.5 text-white focus:outline-none">
+                        <option value="30">30 Saniye (Hızlı Reels)</option>
+                        <option value="45" selected>45 Saniye (İdeal)</option>
+                        <option value="60">60 Saniye (Uzun)</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Nasıl Oynanır Bilgi Notu -->
+            <div class="bg-emerald-950/30 border border-emerald-800/40 rounded-xl p-3 text-[11px] text-emerald-200/80 leading-relaxed">
+                <strong>💡 Nasıl Çalışır?</strong> Dönen çemberdeki ışıklı <strong>Kale Boşluğu</strong>'ndan dışarı çıkan top takımına <strong>GOL</strong> kazandırır ve santraya döner. Ekran kaydı almadan önce sağ üstteki <strong>Reels Kayıt Modu</strong>'na basarak butonları gizleyebilirsiniz.
+            </div>
+        </div>
+    </main>
+
+    <script>
+        /**
+         * WEB AUDIO API - SENTETİK STADYUM SES MOTORU
+         * Harici ses dosyası olmadan düdük, top sekme ve gol sesi üretir.
+         */
+        class SoundEngine {
+            constructor() {
+                this.enabled = true;
+                this.ctx = null;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx) this.ctx = new AudioCtx();
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            playBounce(intensity = 1) {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'triangle';
+                const now = this.ctx.currentTime;
+                const baseFreq = 130 + Math.min(intensity * 40, 120);
+
+                osc.frequency.setValueAtTime(baseFreq, now);
+                osc.frequency.exponentialRampToValueAtTime(45, now + 0.08);
+
+                gain.gain.setValueAtTime(Math.min(0.25 * intensity, 0.35), now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.085);
+            }
+
+            playWhistle(long = false) {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const now = this.ctx.currentTime;
+                const duration = long ? 0.65 : 0.28;
+
+                const osc = this.ctx.createOscillator();
+                const lfo = this.ctx.createOscillator();
+                const lfoGain = this.ctx.createGain();
+                const mainGain = this.ctx.createGain();
+
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(2850, now);
+                osc.frequency.linearRampToValueAtTime(2750, now + duration);
+
+                // Düdük içindeki bilya titremesi (trill)
+                lfo.frequency.setValueAtTime(38, now);
+                lfoGain.gain.setValueAtTime(120, now);
+                lfo.connect(lfoGain);
+                lfoGain.connect(osc.frequency);
+
+                mainGain.gain.setValueAtTime(0.001, now);
+                mainGain.gain.linearRampToValueAtTime(0.18, now + 0.03);
+                mainGain.gain.setValueAtTime(0.18, now + duration - 0.05);
+                mainGain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+                osc.connect(mainGain);
+                mainGain.connect(this.ctx.destination);
+
+                osc.start(now);
+                lfo.start(now);
+                osc.stop(now + duration);
+                lfo.stop(now + duration);
+            }
+
+            playGoal() {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const now = this.ctx.currentTime;
+                // Stadyum kornası / zafer akoru
+                const freqs = [261.63, 329.63, 392.00, 523.25];
+                freqs.forEach((f, idx) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(f, now + idx * 0.04);
+
+                    gain.gain.setValueAtTime(0.001, now + idx * 0.04);
+                    gain.gain.linearRampToValueAtTime(0.09, now + idx * 0.04 + 0.05);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.85);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now + idx * 0.04);
+                    osc.stop(now + 0.9);
+                });
+            }
+        }
+
+        const sound = new SoundEngine();
+
+        /**
+         * SİMÜLASYON DURUMU VE KONFİGÜRASYONU
+         */
+        const canvas = document.getElementById('simCanvas');
+        const ctx = canvas.getContext('2d');
+
+        const PRESETS = {
+            GS_FB: { t1: { name: 'Galatasaray', code: 'GS', c1: '#A90432', c2: '#FDB912' }, t2: { name: 'Fenerbahçe', code: 'FB', c1: '#002D72', c2: '#FFED00' } },
+            BJK_TS: { t1: { name: 'Beşiktaş', code: 'BJK', c1: '#111111', c2: '#FFFFFF' }, t2: { name: 'Trabzonspor', code: 'TS', c1: '#630D16', c2: '#3BB4E5' } },
+            RMA_BAR: { t1: { name: 'Real Madrid', code: 'RMA', c1: '#FFFFFF', c2: '#FEBE10' }, t2: { name: 'Barcelona', code: 'BAR', c1: '#A50044', c2: '#004D98' } },
+            MCI_ARS: { t1: { name: 'Man City', code: 'MCI', c1: '#6CABDD', c2: '#1C2C5B' }, t2: { name: 'Arsenal', code: 'ARS', c1: '#EF0107', c2: '#FFFFFF' } }
+        };
+
+        let state = {
+            running: false,
+            finished: false,
+            elapsedRealSec: 0,
+            totalRealDuration: 45, // 90 dakikanın gerçek saniye karşılığı
+            simMinute: 0,
+            halfTimeTriggered: false,
+            goalPauseTimer: 0,
+            speedMultiplier: 1.0,
+            ringAngle: -Math.PI / 2, // Kale boşluğu üstte başlasın
+            ringRotationSpeed: 1.35, // radyan/saniye
+            gapDegrees: 42,
+            particles: [],
+            trail1: [],
+            trail2: [],
+            goals: [],
+            team1: { name: 'Galatasaray', code: 'GS', c1: '#A90432', c2: '#FDB912', score: 0, x: 0, y: 0, vx: 0, vy: 0, r: 24, spin: 0 },
+            team2: { name: 'Fenerbahçe', code: 'FB', c1: '#002D72', c2: '#FFED00', score: 0, x: 0, y: 0, vx: 0, vy: 0, r: 24, spin: 0 }
+        };
+
+        let arena = { cx: 200, cy: 200, radius: 175 };
+
+        /**
+         * RESPONSIVE CANVAS BOYUTLANDIRMA
+         */
+        function resizeCanvas() {
+            const wrapper = document.getElementById('canvas-wrapper');
+            const rect = wrapper.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            const oldCx = arena.cx;
+            const oldCy = arena.cy;
+            const oldR = arena.radius;
+
+            arena.cx = rect.width / 2;
+            arena.cy = rect.height / 2;
+            arena.radius = (Math.min(rect.width, rect.height) / 2) - 14;
+
+            // Top boyutunu sahaya oranla ayarla
+            const ballRadius = Math.max(18, Math.round(arena.radius * 0.135));
+            state.team1.r = ballRadius;
+            state.team2.r = ballRadius;
+
+            if (!state.running && state.elapsedRealSec === 0) {
+                resetBallPositions(true);
+            } else if (oldR > 0) {
+                // Ekran döndürülürse topları yeni merkeze oranla
+                const scale = arena.radius / oldR;
+                state.team1.x = arena.cx + (state.team1.x - oldCx) * scale;
+                state.team1.y = arena.cy + (state.team1.y - oldCy) * scale;
+                state.team2.x = arena.cx + (state.team2.x - oldCx) * scale;
+                state.team2.y = arena.cy + (state.team2.y - oldCy) * scale;
+            }
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+
+        /**
+         * TOPLARI MERKEZE / BAŞLANGIÇ NOKTASINA YERLEŞTİRME
+         */
+        function resetBallPositions(initial = false) {
+            const offset = arena.radius * 0.34;
+            const baseSpeed = arena.radius * 1.45 * state.speedMultiplier;
+
+            if (initial || state.team1.x === null) {
+                state.team1.x = arena.cx - offset;
+                state.team1.y = arena.cy;
+                const a1 = (Math.random() * 1.4 - 0.7);
+                state.team1.vx = Math.cos(a1) * baseSpeed;
+                state.team1.vy = Math.sin(a1) * baseSpeed;
+                state.trail1 = [];
+            }
+
+            if (initial || state.team2.x === null) {
+                state.team2.x = arena.cx + offset;
+                state.team2.y = arena.cy;
+                const a2 = Math.PI + (Math.random() * 1.4 - 0.7);
+                state.team2.vx = Math.cos(a2) * baseSpeed;
+                state.team2.vy = Math.sin(a2) * baseSpeed;
+                state.trail2 = [];
+            }
+        }
+
+        function respawnSingleBall(ball, trailArr) {
+            ball.x = arena.cx + (Math.random() * 20 - 10);
+            ball.y = arena.cy + (Math.random() * 20 - 10);
+            const angle = Math.random() * Math.PI * 2;
+            const baseSpeed = arena.radius * 1.45 * state.speedMultiplier;
+            ball.vx = Math.cos(angle) * baseSpeed;
+            ball.vy = Math.sin(angle) * baseSpeed;
+            trailArr.length = 0;
+        }
+
+        /**
+         * PARÇACIK EFEKTLERİ (ÇARPIŞMA VE GOL KONFETİSİ)
+         */
+        function spawnParticles(x, y, c1, c2, count = 18, speedScale = 1) {
+            for (let i = 0; i < count; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const speed = (40 + Math.random() * 160) * speedScale;
+                state.particles.push({
+                    x, y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed,
+                    life: 1.0,
+                    decay: 1.2 + Math.random() * 1.0,
+                    size: 2.5 + Math.random() * 3.5,
+                    color: i % 2 === 0 ? c1 : c2
+                });
+            }
+        }
+
+        /**
+         * BİLDİRİM BANNER GÖSTERİMİ
+         */
+        let bannerTimeout = null;
+        function showBanner(title, subtitle, borderColor = '#10b981', duration = 1400) {
+            const banner = document.getElementById('overlay-banner');
+            const box = document.getElementById('overlay-box');
+            const tEl = document.getElementById('overlay-title');
+            const sEl = document.getElementById('overlay-subtitle');
+
+            tEl.textContent = title;
+            tEl.style.color = borderColor;
+            sEl.textContent = subtitle;
+            box.style.borderColor = borderColor;
+            box.style.boxShadow = `0 0 45px ${borderColor}66`;
+
+            banner.classList.remove('opacity-0');
+            box.classList.remove('scale-95');
+            box.classList.add('scale-100');
+
+            clearTimeout(bannerTimeout);
+            if (duration > 0) {
+                bannerTimeout = setTimeout(() => {
+                    banner.classList.add('opacity-0');
+                    box.classList.remove('scale-100');
+                    box.classList.add('scale-95');
+                }, duration);
+            }
+        }
+
+        function hideBanner() {
+            const banner = document.getElementById('overlay-banner');
+            banner.classList.add('opacity-0');
+        }
+
+        /**
+         * AÇI NORMALİZASYONU (-PI ile +PI arası)
+         */
+        function normalizeAngle(a) {
+            while (a > Math.PI) a -= Math.PI * 2;
+            while (a < -Math.PI) a += Math.PI * 2;
+            return a;
+        }
+
+        /**
+         * FİZİK GÜNCELLEME ADIMI
+         */
+        function updatePhysics(dt) {
+            // Parçacıkları her zaman güncelle
+            for (let i = state.particles.length - 1; i >= 0; i--) {
+                const p = state.particles[i];
+                p.x += p.vx * dt;
+                p.y += p.vy * dt;
+                p.vx *= 0.96;
+                p.vy *= 0.96;
+                p.life -= p.decay * dt;
+                if (p.life <= 0) state.particles.splice(i, 1);
+            }
+
+            if (!state.running || state.finished) return;
+
+            // Gol sonrası kısa kutlama duraksaması
+            if (state.goalPauseTimer > 0) {
+                state.goalPauseTimer -= dt;
+                return;
+            }
+
+            // Maç saati ilerlemesi
+            state.elapsedRealSec += dt;
+            const progress = Math.min(state.elapsedRealSec / state.totalRealDuration, 1);
+            const totalSimSeconds = progress * 90 * 60;
+            const mins = Math.floor(totalSimSeconds / 60);
+            const secs = Math.floor(totalSimSeconds % 60);
+            state.simMinute = Math.min(90, mins + 1);
+
+            document.getElementById('sb-clock').textContent =
+                `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+
+            // Devre arası bildirimi (45. dakika)
+            if (mins >= 45 && !state.halfTimeTriggered) {
+                state.halfTimeTriggered = true;
+                sound.playWhistle(false);
+                showBanner('İLK YARI SONUCU', `${state.team1.code} ${state.team1.score} - ${state.team2.score} ${state.team2.code}`, '#38bdf8', 1100);
+            }
+
+            // 90 Dakika Bitişi
+            if (progress >= 1) {
+                state.finished = true;
+                state.running = false;
+                document.getElementById('sb-clock').textContent = '90:00';
+                document.getElementById('match-status-dot').classList.replace('bg-emerald-500', 'bg-red-500');
+                updatePlayButtonUI();
+                sound.playWhistle(true);
+
+                let winnerText = 'BERABERE BİTTİ!';
+                let winColor = '#fbbf24';
+                if (state.team1.score > state.team2.score) {
+                    winnerText = `KAZANAN: ${state.team1.name.toUpperCase()}!`;
+                    winColor = state.team1.c2;
+                } else if (state.team2.score > state.team1.score) {
+                    winnerText = `KAZANAN: ${state.team2.name.toUpperCase()}!`;
+                    winColor = state.team2.c2;
+                }
+                showBanner('MAÇ SONUCU', `${state.team1.score} - ${state.team2.score} • ${winnerText}`, winColor, 0);
+                spawnParticles(arena.cx, arena.cy, state.team1.c1, state.team2.c1, 60, 1.5);
+                return;
+            }
+
+            // Çemberin dönmesi
+            state.ringAngle = normalizeAngle(state.ringAngle + state.ringRotationSpeed * dt);
+
+            const balls = [
+                { obj: state.team1, trail: state.trail1, id: 1 },
+                { obj: state.team2, trail: state.trail2, id: 2 }
+            ];
+
+            const targetSpeed = arena.radius * 1.55 * state.speedMultiplier;
+            const halfGapRad = (state.gapDegrees * Math.PI / 180) / 2;
+
+            // Topları hareket ettir ve çember sınırını kontrol et
+            balls.forEach(({ obj: b, trail, id }) => {
+                // İz (Trail) kaydı
+                trail.push({ x: b.x, y: b.y });
+                if (trail.length > 10) trail.shift();
+
+                // Hafif yerçekimi / kaos ivmesi (topların sıkışmasını engeller)
+                b.vy += 35 * dt;
+
+                b.x += b.vx * dt;
+                b.y += b.vy * dt;
+                b.spin += (b.vx * 0.015) * dt;
+
+                // Hızı ideal aralıkta tut
+                const curSpeed = Math.hypot(b.vx, b.vy);
+                if (curSpeed > 0.01) {
+                    const clampedSpeed = Math.max(targetSpeed * 0.85, Math.min(targetSpeed * 1.25, curSpeed));
+                    b.vx = (b.vx / curSpeed) * clampedSpeed;
+                    b.vy = (b.vy / curSpeed) * clampedSpeed;
+                }
+
+                // Merkeze uzaklık ve açı
+                const dx = b.x - arena.cx;
+                const dy = b.y - arena.cy;
+                const dist = Math.hypot(dx, dy);
+                const ballAngle = Math.atan2(dy, dx);
+                const angleDiff = Math.abs(normalizeAngle(ballAngle - state.ringAngle));
+
+                // KALE BOŞLUĞU KONTROLÜ: Top boşluk açısı içindeyse dışarı çıkabilir!
+                const isAlignedWithGap = angleDiff < halfGapRad;
+
+                if (isAlignedWithGap) {
+                    // Top çember çizgisini tamamen geçtiyse -> GOOOL!
+                    if (dist > arena.radius + b.r * 0.45) {
+                        handleGoalScored(id);
+                    }
+                } else {
+                    // Duvara çarpma (Elastik sekme + hafif rastgele açı)
+                    if (dist + b.r >= arena.radius) {
+                        const nx = dx / dist;
+                        const ny = dy / dist;
+
+                        // Topu çember içine geri it
+                        b.x = arena.cx + nx * (arena.radius - b.r);
+                        b.y = arena.cy + ny * (arena.radius - b.r);
+
+                        // Yansıma vektörü
+                        const dot = b.vx * nx + b.vy * ny;
+                        if (dot > 0) {
+                            b.vx -= 2 * dot * nx;
+                            b.vy -= 2 * dot * ny;
+
+                            // Tahmin edilemez heyecan için ±8 derece rastgele sapma
+                            const jitter = (Math.random() - 0.5) * 0.28;
+                            const cosJ = Math.cos(jitter);
+                            const sinJ = Math.sin(jitter);
+                            const nvx = b.vx * cosJ - b.vy * sinJ;
+                            const nvy = b.vx * sinJ + b.vy * cosJ;
+                            b.vx = nvx;
+                            b.vy = nvy;
+
+                            sound.playBounce(0.7);
+                            spawnParticles(b.x + nx * b.r, b.y + ny * b.r, b.c1, b.c2, 6, 0.5);
+                        }
+                    }
+                }
+            });
+
+            // İKİ TOPUN BİRBİRİYLE ÇARPIŞMASI (Elastik Çarpışma)
+            const b1 = state.team1;
+            const b2 = state.team2;
+            const dx = b2.x - b1.x;
+            const dy = b2.y - b1.y;
+            const dist = Math.hypot(dx, dy);
+            const minDist = b1.r + b2.r;
+
+            if (dist < minDist && dist > 0) {
+                const nx = dx / dist;
+                const ny = dy / dist;
+
+                // İç içe geçmeyi ayır
+                const overlap = (minDist - dist) / 2;
+                b1.x -= nx * overlap;
+                b1.y -= ny * overlap;
+                b2.x += nx * overlap;
+                b2.y += ny * overlap;
+
+                // Bağıl hız
+                const dvx = b2.vx - b1.vx;
+                const dvy = b2.vy - b1.vy;
+                const velAlongNormal = dvx * nx + dvy * ny;
+
+                if (velAlongNormal < 0) {
+                    const restitution = 1.04; // Çarpışmada hafif enerji artışı
+                    const impulse = -(1 + restitution) * velAlongNormal / 2;
+
+                    b1.vx -= impulse * nx;
+                    b1.vy -= impulse * ny;
+                    b2.vx += impulse * nx;
+                    b2.vy += impulse * ny;
+
+                    sound.playBounce(1.1);
+                    const hitX = (b1.x + b2.x) / 2;
+                    const hitY = (b1.y + b2.y) / 2;
+                    spawnParticles(hitX, hitY, b1.c2, b2.c2, 12, 0.8);
+                }
+            }
+        }
+
+        /**
+         * GOL OLAYI İŞLEYİCİSİ
+         */
+        function handleGoalScored(teamId) {
+            const scorer = teamId === 1 ? state.team1 : state.team2;
+            const trail = teamId === 1 ? state.trail1 : state.trail2;
+
+            scorer.score += 1;
+            state.goals.push({ minute: state.simMinute, code: scorer.code, c1: scorer.c1, c2: scorer.c2 });
+
+            // Skorbord güncelle
+            document.getElementById('sb-t1-score').textContent = state.team1.score;
+            document.getElementById('sb-t2-score').textContent = state.team2.score;
+            renderGoalTimeline();
+
+            // Ses ve Görsel Efekt
+            sound.playGoal();
+            spawnParticles(scorer.x, scorer.y, scorer.c1, scorer.c2, 45, 1.4);
+            showBanner('GOOOOL!', `${scorer.name} (${state.simMinute}')`, scorer.c2, 1100);
+
+            // Gol atan topu santraya geri döndür
+            respawnSingleBall(scorer, trail);
+            state.goalPauseTimer = 0.75; // Kısa heyecan duraksaması
+        }
+
+        function renderGoalTimeline() {
+            const container = document.getElementById('goal-timeline');
+            if (state.goals.length === 0) {
+                container.innerHTML = '<span class="text-slate-500 italic text-[11px]">Henüz gol yok...</span>';
+                return;
+            }
+            container.innerHTML = state.goals.map(g => `
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold border"
+                      style="background-color: ${g.c1}33; border-color: ${g.c2}88; color: #fff;">
+                    <span>⚽ ${g.minute}'</span>
+                    <span style="color: ${g.c2}">${g.code}</span>
+                </span>
+            `).join('');
+        }
+
+        /**
+         * CANVAS ÇİZİM MOTORU
+         */
+        function drawArena() {
+            const w = canvas.width / (window.devicePixelRatio || 1);
+            const h = canvas.height / (window.devicePixelRatio || 1);
+            ctx.clearRect(0, 0, w, h);
+
+            const { cx, cy, radius } = arena;
+
+            // 1. Saha Zemini (Koyu Stadyum Çimi / Neon Gece Teması)
+            const bgGrad = ctx.createRadialGradient(cx, cy, radius * 0.1, cx, cy, radius);
+            bgGrad.addColorStop(0, '#0f172a');
+            bgGrad.addColorStop(0.7, '#090e1a');
+            bgGrad.addColorStop(1, '#04070f');
+
+            ctx.beginPath();
+            ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+            ctx.fillStyle = bgGrad;
+            ctx.fill();
+
+            // 2. Saha İçi Çizgiler (Orta Yuvarlak ve Orta Çizgi)
+            ctx.save();
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+            ctx.lineWidth = 2;
+
+            // Orta saha dairesi
+            ctx.beginPath();
+            ctx.arc(cx, cy, radius * 0.32, 0, Math.PI * 2);
+            ctx.stroke();
+
+            // Santra noktası
+            ctx.beginPath();
+            ctx.arc(cx, cy, 4, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(148, 163, 184, 0.25)';
+            ctx.fill();
+
+            // Dönen radar çizgisi (Kale yönünü takip eden hafif rehber)
+            ctx.beginPath();
+            ctx.moveTo(cx, cy);
+            ctx.lineTo(cx + Math.cos(state.ringAngle) * radius, cy + Math.sin(state.ringAngle) * radius);
+            ctx.strokeStyle = 'rgba(16, 185, 129, 0.08)';
+            ctx.stroke();
+            ctx.restore();
+
+            // 3. Dönen Dış Çember Duvarı (Kale Boşluğu Hariç)
+            const halfGapRad = (state.gapDegrees * Math.PI / 180) / 2;
+            const wallStart = state.ringAngle + halfGapRad;
+            const wallEnd = state.ringAngle + Math.PI * 2 - halfGapRad;
+
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(cx, cy, radius, wallStart, wallEnd);
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 7;
+            ctx.lineCap = 'round';
+            ctx.shadowColor = '#38bdf8';
+            ctx.shadowBlur = 16;
+            ctx.stroke();
+            ctx.restore();
+
+            // 4. Kale Direkleri & Kale Ağzı Vurgusu
+            const post1X = cx + Math.cos(wallStart) * radius;
+            const post1Y = cy + Math.sin(wallStart) * radius;
+            const post2X = cx + Math.cos(wallEnd) * radius;
+            const post2Y = cy + Math.sin(wallEnd) * radius;
+
+            // Kale boşluğu neon yeşil yay göstergesi
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(cx, cy, radius, state.ringAngle - halfGapRad, state.ringAngle + halfGapRad);
+            ctx.strokeStyle = 'rgba(16, 185, 129, 0.35)';
+            ctx.lineWidth = 4;
+            ctx.setLineDash([6, 6]);
+            ctx.stroke();
+            ctx.restore();
+
+            // Kale direği noktaları
+            [ {x: post1X, y: post1Y}, {x: post2X, y: post2Y} ].forEach(p => {
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, 6, 0, Math.PI * 2);
+                ctx.fillStyle = '#10b981';
+                ctx.shadowColor = '#10b981';
+                ctx.shadowBlur = 12;
+                ctx.fill();
+            });
+            ctx.shadowBlur = 0;
+
+            // 5. Top İzleri (Trails)
+            drawTrail(state.trail1, state.team1);
+            drawTrail(state.trail2, state.team2);
+
+            // 6. Takım Topları / Armaları
+            drawTeamBall(state.team1);
+            drawTeamBall(state.team2);
+
+            // 7. Parçacıklar
+            state.particles.forEach(p => {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, p.life);
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            });
+        }
+
+        function drawTrail(trail, team) {
+            for (let i = 0; i < trail.length; i++) {
+                const ratio = (i + 1) / trail.length;
+                ctx.beginPath();
+                ctx.arc(trail[i].x, trail[i].y, team.r * ratio * 0.75, 0, Math.PI * 2);
+                ctx.fillStyle = team.c1 + Math.floor(ratio * 55).toString(16).padStart(2, '0');
+                ctx.fill();
+            }
+        }
+
+        function drawTeamBall(team) {
+            ctx.save();
+            ctx.translate(team.x, team.y);
+
+            // Dış parlama
+            ctx.shadowColor = team.c2;
+            ctx.shadowBlur = 14;
+
+            // Ana gövde (Çift renkli bölünmüş forma/arma görünümü)
+            ctx.beginPath();
+            ctx.arc(0, 0, team.r, 0, Math.PI * 2);
+            ctx.fillStyle = team.c1;
+            ctx.fill();
+
+            // İkinci renk yarım ay / şerit detayı
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(0, 0, team.r, 0, Math.PI * 2);
+            ctx.clip();
+
+            ctx.rotate(team.spin);
+            ctx.fillStyle = team.c2;
+            ctx.globalAlpha = 0.28;
+            ctx.fillRect(-team.r, -team.r * 0.35, team.r * 2, team.r * 0.7);
+            ctx.restore();
+
+            // Dış çerçeve
+            ctx.beginPath();
+            ctx.arc(0, 0, team.r - 1.5, 0, Math.PI * 2);
+            ctx.strokeStyle = team.c2;
+            ctx.lineWidth = 3;
+            ctx.stroke();
+
+            ctx.shadowBlur = 0;
+
+            // Takım Kısaltması (Ortada sabit okunaklı)
+            ctx.fillStyle = '#ffffff';
+            ctx.font = `800 ${Math.round(team.r * 0.68)}px "Chakra Petch", sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+
+            // Kontrast için koyu yazı gölgesi
+            ctx.strokeStyle = 'rgba(0,0,0,0.75)';
+            ctx.lineWidth = 3.5;
+            ctx.strokeText(team.code, 0, 1);
+            ctx.fillText(team.code, 0, 1);
+
+            ctx.restore();
+        }
+
+        /**
+         * ANA ANİMASYON DÖNGÜSÜ
+         */
+        let lastTime = 0;
+        function loop(timestamp) {
+            if (!lastTime) lastTime = timestamp;
+            const dt = Math.min((timestamp - lastTime) / 1000, 0.05); // Maksimum 50ms adım
+            lastTime = timestamp;
+
+            updatePhysics(dt);
+            drawArena();
+
+            requestAnimationFrame(loop);
+        }
+
+        /**
+         * KULLANICI ETKİLEŞİMİ VE KONTROLLER
+         */
+        function updatePlayButtonUI() {
+            const btn = document.getElementById('btn-play-pause');
+            const icon = document.getElementById('play-icon');
+            const text = document.getElementById('play-text');
+
+            if (state.finished) {
+                icon.textContent = '↻';
+                text.textContent = 'Tekrar Oyna';
+                btn.classList.remove('bg-amber-500', 'hover:bg-amber-400');
+                btn.classList.add('bg-emerald-500', 'hover:bg-emerald-400');
+            } else if (state.running) {
+                icon.textContent = '⏸';
+                text.textContent = 'Duraklat';
+                btn.classList.remove('bg-emerald-500', 'hover:bg-emerald-400');
+                btn.classList.add('bg-amber-500', 'hover:bg-amber-400');
+            } else {
+                icon.textContent = '▶';
+                text.textContent = state.elapsedRealSec > 0 ? 'Devam Et' : 'Maçı Başlat';
+                btn.classList.remove('bg-amber-500', 'hover:bg-amber-400');
+                btn.classList.add('bg-emerald-500', 'hover:bg-emerald-400');
+            }
+        }
+
+        function togglePlayPause() {
+            if (state.finished) {
+                resetMatch(true);
+                return;
+            }
+            state.running = !state.running;
+            if (state.running) {
+                sound.init();
+                if (state.elapsedRealSec === 0) {
+                    sound.playWhistle(false);
+                    showBanner('MAÇ BAŞLADI!', `${state.team1.name} vs ${state.team2.name}`, '#10b981', 900);
+                }
+            }
+            updatePlayButtonUI();
+        }
+
+        function resetMatch(autoStart = false) {
+            state.running = autoStart;
+            state.finished = false;
+            state.elapsedRealSec = 0;
+            state.simMinute = 0;
+            state.halfTimeTriggered = false;
+            state.goalPauseTimer = 0;
+            state.goals = [];
+            state.particles = [];
+            state.team1.score = 0;
+            state.team2.score = 0;
+            state.ringAngle = -Math.PI / 2;
+
+            document.getElementById('sb-t1-score').textContent = '0';
+            document.getElementById('sb-t2-score').textContent = '0';
+            document.getElementById('sb-clock').textContent = '00:00';
+            document.getElementById('match-status-dot').classList.replace('bg-red-500', 'bg-emerald-500');
+            renderGoalTimeline();
+            hideBanner();
+            resetBallPositions(true);
+            updatePlayButtonUI();
+
+            if (autoStart) {
+                sound.init();
+                sound.playWhistle(false);
+                showBanner('MAÇ BAŞLADI!', `${state.team1.name} vs ${state.team2.name}`, '#10b981', 900);
+            }
+        }
+
+        function syncTeamInputsToState() {
+            state.team1.name = document.getElementById('inp-t1-name').value.trim() || 'Takım 1';
+            state.team1.code = (document.getElementById('inp-t1-code').value.trim() || 'T1').toUpperCase();
+            state.team1.c1 = document.getElementById('inp-t1-c1').value;
+            state.team1.c2 = document.getElementById('inp-t1-c2').value;
+
+            state.team2.name = document.getElementById('inp-t2-name').value.trim() || 'Takım 2';
+            state.team2.code = (document.getElementById('inp-t2-code').value.trim() || 'T2').toUpperCase();
+            state.team2.c1 = document.getElementById('inp-t2-c1').value;
+            state.team2.c2 = document.getElementById('inp-t2-c2').value;
+
+            // Skorbord rozetlerini güncelle
+            document.getElementById('sb-t1-name').textContent = state.team1.name;
+            const b1 = document.getElementById('sb-t1-badge');
+            b1.textContent = state.team1.code;
+            b1.style.backgroundColor = state.team1.c1;
+            b1.style.borderColor = state.team1.c2;
+            b1.style.color = '#ffffff';
+
+            document.getElementById('sb-t2-name').textContent = state.team2.name;
+            const b2 = document.getElementById('sb-t2-badge');
+            b2.textContent = state.team2.code;
+            b2.style.backgroundColor = state.team2.c1;
+            b2.style.borderColor = state.team2.c2;
+            b2.style.color = '#ffffff';
+        }
+
+        window.applyPreset = function(key) {
+            const p = PRESETS[key];
+            if (!p) return;
+
+            document.getElementById('inp-t1-name').value = p.t1.name;
+            document.getElementById('inp-t1-code').value = p.t1.code;
+            document.getElementById('inp-t1-c1').value = p.t1.c1;
+            document.getElementById('inp-t1-c2').value = p.t1.c2;
+
+            document.getElementById('inp-t2-name').value = p.t2.name;
+            document.getElementById('inp-t2-code').value = p.t2.code;
+            document.getElementById('inp-t2-c1').value = p.t2.c1;
+            document.getElementById('inp-t2-c2').value = p.t2.c2;
+
+            syncTeamInputsToState();
+            resetMatch(false);
+        };
+
+        // Event Listeners
+        document.getElementById('btn-play-pause').addEventListener('click', togglePlayPause);
+        document.getElementById('simCanvas').addEventListener('click', togglePlayPause);
+        document.getElementById('btn-restart').addEventListener('click', () => resetMatch(false));
+
+        document.getElementById('btn-sound').addEventListener('click', () => {
+            sound.enabled = !sound.enabled;
+            document.getElementById('sound-icon').textContent = sound.enabled ? '🔊' : '🔇';
+        });
+
+        ['inp-t1-name', 'inp-t1-code', 'inp-t1-c1', 'inp-t1-c2', 'inp-t2-name', 'inp-t2-code', 'inp-t2-c1', 'inp-t2-c2'].forEach(id => {
+            document.getElementById(id).addEventListener('input', syncTeamInputsToState);
+        });
+
+        document.getElementById('rng-speed').addEventListener('input', (e) => {
+            state.speedMultiplier = parseFloat(e.target.value);
+            const labels = { '0.7': 'Yavaş', '0.8': 'Sakin', '0.9': 'Dengeli', '1': 'Normal', '1.1': 'Hızlı', '1.2': 'Çok Hızlı', '1.3': 'Ekstra', '1.4': 'Kaos', '1.5': 'Turbo', '1.6': 'Çılgın' };
+            document.getElementById('lbl-speed').textContent = labels[String(state.speedMultiplier)] || `${state.speedMultiplier}x`;
+        });
+
+        document.getElementById('rng-gap').addEventListener('input', (e) => {
+            state.gapDegrees = parseInt(e.target.value, 10);
+            document.getElementById('lbl-gap').textContent = `${state.gapDegrees}°`;
+        });
+
+        document.getElementById('sel-duration').addEventListener('change', (e) => {
+            state.totalRealDuration = parseInt(e.target.value, 10);
+            resetMatch(false);
+        });
+
+        // Reels Temiz Kayıt Modu Geçişi
+        document.getElementById('enter-reels-btn').addEventListener('click', () => {
+            document.body.classList.add('reels-mode');
+            resizeCanvas();
+        });
+        document.getElementById('exit-reels-btn').addEventListener('click', () => {
+            document.body.classList.remove('reels-mode');
+            resizeCanvas();
+        });
+
+        // Başlangıç Kurulumu
+        window.onload = function() {
+            syncTeamInputsToState();
+            resizeCanvas();
+            resetBallPositions(true);
+            requestAnimationFrame(loop);
+        };
+    </script>
+</body>
+</html>
