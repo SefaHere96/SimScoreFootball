@@ -1,0 +1,1815 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Viral Futbol Simülatörü - 9:16 Dikey Stadyum</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700;900&family=Teko:wght@600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: #030712;
+            color: #f3f4f6;
+            overflow-x: hidden;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .font-sport {
+            font-family: 'Teko', sans-serif;
+            letter-spacing: 0.05em;
+        }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #030712; }
+        ::-webkit-scrollbar-thumb { background: #1f2937; border-radius: 9999px; }
+
+        @keyframes goalSwipeDiagonal {
+            0% {
+                transform: translate(115%, -115%) rotate(-28deg) scale(0.75);
+                opacity: 0;
+            }
+            18% {
+                transform: translate(22%, -22%) rotate(-28deg) scale(1.08);
+                opacity: 1;
+            }
+            78% {
+                transform: translate(-18%, 18%) rotate(-28deg) scale(1.0);
+                opacity: 1;
+            }
+            100% {
+                transform: translate(-120%, 120%) rotate(-28deg) scale(0.8);
+                opacity: 0;
+            }
+        }
+
+        .animate-goal-swipe {
+            animation: goalSwipeDiagonal 3.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        .goal-text-stroke {
+            text-shadow:
+                0 4px 0 #000,
+                0 8px 25px rgba(0, 0, 0, 0.9),
+                0 0 35px currentColor;
+            -webkit-text-stroke: 2px rgba(0, 0, 0, 0.75);
+        }
+
+        body.reels-mode #controls-panel,
+        body.reels-mode #header-bar {
+            display: none !important;
+        }
+        body.reels-mode #main-wrapper {
+            justify-content: center;
+            min-height: 100vh;
+            padding: 0;
+        }
+        body.reels-mode #exit-reels-btn {
+            display: flex !important;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-slate-900 via-[#030712] to-black">
+
+    <header id="header-bar" class="w-full border-b border-slate-800/80 bg-slate-950/80 backdrop-blur-md px-4 py-2.5 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+            <span class="text-xl sm:text-2xl">⚽</span>
+            <h1 class="font-sport text-lg sm:text-2xl font-bold tracking-wider bg-gradient-to-r from-emerald-400 via-cyan-300 to-indigo-400 bg-clip-text text-transparent">
+                STADYUM SİMÜLATÖRÜ (9:16)
+            </h1>
+        </div>
+        <button id="enter-reels-btn" class="flex items-center gap-1.5 bg-gradient-to-r from-pink-600 to-purple-600 hover:from-pink-500 hover:to-purple-500 text-white text-xs sm:text-sm font-semibold px-3.5 py-1.5 rounded-full shadow-lg shadow-pink-500/25 transition active:scale-95">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+            <span>Reels Tam Ekran</span>
+        </button>
+    </header>
+
+    <button id="exit-reels-btn" class="hidden fixed top-3 left-3 z-50 items-center gap-1 bg-slate-950/75 hover:bg-slate-900 text-slate-300 text-xs px-3 py-1.5 rounded-full border border-slate-700/70 backdrop-blur-sm transition">
+        <span>✕ Çık</span>
+    </button>
+
+    <main id="main-wrapper" class="flex-1 w-full max-w-md mx-auto px-2 py-3 flex flex-col items-center justify-center gap-4">
+
+        <div id="arena-container" class="w-full flex flex-col items-center">
+
+            <!-- 9:16 Dikey Canvas Alanı & Entegre Skorbord -->
+            <div id="canvas-wrapper" class="relative w-full aspect-[9/16] max-h-[620px] rounded-2xl overflow-hidden shadow-[0_0_50px_rgba(0,0,0,0.85)] border border-slate-800 bg-slate-950 flex flex-col">
+                
+                <!-- Skorbord (Canvas İçi Üst Bölüm) -->
+                <div id="scoreboard-card" class="w-full bg-slate-950/90 border-b border-slate-800/80 p-2.5 backdrop-blur-md z-20 shrink-0">
+                    <div id="sb-mode-badge" class="hidden text-center text-[10px] font-bold uppercase tracking-widest mb-1 px-2 py-0.5 rounded-md border w-fit mx-auto"></div>
+
+                    <div class="flex items-center justify-between gap-1">
+                        <div class="flex items-center gap-1.5 flex-1 min-w-0">
+                            <div id="sb-t1-badge" class="w-8 h-8 rounded-lg flex items-center justify-center font-sport font-bold text-xs shrink-0 border-2 shadow-inner">
+                                GS
+                            </div>
+                            <div class="truncate">
+                                <div id="sb-t1-name" class="font-bold text-[11px] truncate text-white">Galatasaray</div>
+                                <div class="text-[8px] text-slate-400 font-semibold uppercase tracking-wider">Ev Sahibi</div>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-col items-center shrink-0 px-1">
+                            <div class="flex items-center gap-1.5 bg-slate-900 px-2.5 py-0.5 rounded-lg border border-slate-800">
+                                <span id="sb-t1-score" class="font-sport text-xl font-bold text-white leading-none">0</span>
+                                <span class="text-slate-600 font-bold text-sm">-</span>
+                                <span id="sb-t2-score" class="font-sport text-xl font-bold text-white leading-none">0</span>
+                            </div>
+                            <div class="mt-0.5 flex items-center gap-1">
+                                <span id="match-status-dot" class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                                <span id="sb-clock" class="font-sport text-[11px] font-bold text-emerald-400 tracking-wider leading-none">00:00</span>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center justify-end gap-1.5 flex-1 min-w-0 text-right">
+                            <div class="truncate">
+                                <div id="sb-t2-name" class="font-bold text-[11px] truncate text-white">Fenerbahçe</div>
+                                <div class="text-[8px] text-slate-400 font-semibold uppercase tracking-wider">Deplasman</div>
+                            </div>
+                            <div id="sb-t2-badge" class="w-8 h-8 rounded-lg flex items-center justify-center font-sport font-bold text-xs shrink-0 border-2 shadow-inner">
+                                FB
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="goal-timeline" class="mt-1.5 pt-1.5 border-t border-slate-900 flex flex-wrap items-center justify-center gap-1 min-h-[20px] text-[11px]">
+                        <span class="text-slate-500 italic text-[9px]">Başlama vuruşu bekleniyor...</span>
+                    </div>
+                </div>
+
+                <!-- Stadyum Canvas Alanı -->
+                <div class="relative flex-1 w-full overflow-hidden">
+                    <canvas id="stadiumCanvas" class="w-full h-full block cursor-pointer"></canvas>
+
+                    <div id="goal-swipe-layer" class="pointer-events-none absolute inset-0 overflow-hidden flex items-center justify-center z-30 hidden">
+                        <div id="goal-swipe-content" class="flex flex-col items-center justify-center whitespace-nowrap">
+                            <div id="goal-swipe-text" class="font-sport italic font-extrabold text-5xl sm:text-6xl tracking-tighter text-amber-300 goal-text-stroke">
+                                GOAALLLLL!
+                            </div>
+                            <div id="goal-swipe-sub" class="mt-1 px-4 py-1 rounded-full bg-black/80 border border-white/30 font-sport font-bold text-sm sm:text-base text-white shadow-xl">
+                                GALATASARAY • 23'
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="status-banner" class="pointer-events-none absolute inset-0 flex items-center justify-center opacity-0 transition-opacity duration-300 z-20 px-4">
+                        <div id="status-box" class="bg-slate-950/90 border-2 border-emerald-400 px-5 py-4 rounded-2xl text-center shadow-2xl backdrop-blur-md">
+                            <div id="status-title" class="font-sport text-2xl font-extrabold tracking-wider text-emerald-400">MAÇ SONUCU</div>
+                            <div id="status-sub" class="text-xs sm:text-sm font-semibold text-white mt-1">Galatasaray 2 - 1 Fenerbahçe</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="w-full flex items-center justify-center gap-2 mt-3">
+                <button id="btn-play-pause" class="flex-1 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold py-2.5 px-4 rounded-xl shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2 transition active:scale-95 text-sm">
+                    <span id="play-icon">▶</span>
+                    <span id="play-text">Maçı Başlat</span>
+                </button>
+                <button id="btn-restart" class="bg-slate-900 hover:bg-slate-800 text-white font-semibold py-2.5 px-3.5 rounded-xl border border-slate-800 flex items-center justify-center gap-1 transition active:scale-95 text-sm" title="Maçı Sıfırla">
+                    <span>↻</span>
+                    <span class="hidden sm:inline">Sıfırla</span>
+                </button>
+                <button id="btn-sound" class="bg-slate-900 hover:bg-slate-800 text-white font-semibold py-2.5 px-3.5 rounded-xl border border-slate-800 flex items-center justify-center transition active:scale-95 text-sm" title="Ses Efektleri">
+                    <span id="sound-icon">🔊</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Kontrol Paneli -->
+        <div id="controls-panel" class="w-full bg-slate-950/85 border border-slate-800 rounded-2xl p-4 backdrop-blur-md space-y-4">
+
+            <div>
+                <div class="flex items-center justify-between mb-2">
+                    <label class="text-xs font-bold uppercase tracking-wider text-slate-400">🏆 Turnuva Teması</label>
+                    <label class="flex items-center gap-1.5 cursor-pointer bg-sky-950/80 border border-sky-500/40 px-2.5 py-1 rounded-full text-xs font-bold text-sky-300 hover:bg-sky-900/70 transition">
+                        <input type="checkbox" id="chk-snow" class="accent-sky-400 rounded cursor-pointer">
+                        <span>❄️ Kar Modu</span>
+                    </label>
+                </div>
+                <div class="grid grid-cols-5 gap-1">
+                    <button onclick="setTheme('LEAGUE')" data-theme="LEAGUE" class="theme-btn bg-emerald-600/30 border-emerald-400 text-emerald-200 border rounded-xl py-2 px-1 text-[10px] font-bold text-center transition">
+                        Lig
+                    </button>
+                    <button onclick="setTheme('UCL')" data-theme="UCL" class="theme-btn bg-slate-900 border-slate-800 text-slate-300 border rounded-xl py-2 px-1 text-[10px] font-bold text-center transition">
+                        UCL
+                    </button>
+                    <button onclick="setTheme('UEL')" data-theme="UEL" class="theme-btn bg-slate-900 border-slate-800 text-slate-300 border rounded-xl py-2 px-1 text-[10px] font-bold text-center transition">
+                        UEL
+                    </button>
+                    <button onclick="setTheme('UECL')" data-theme="UECL" class="theme-btn bg-slate-900 border-slate-800 text-slate-300 border rounded-xl py-2 px-1 text-[10px] font-bold text-center transition">
+                        UECL
+                    </button>
+                    <button onclick="setTheme('WC')" data-theme="WC" class="theme-btn bg-slate-900 border-slate-800 text-slate-300 border rounded-xl py-2 px-1 text-[10px] font-bold text-center transition">
+                        WC
+                    </button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 gap-3">
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">🎯 Gol Modu (Az Gol Odaklı)</label>
+                    <div class="grid grid-cols-4 gap-1">
+                        <button onclick="setGoalMode('FEW')" data-goal="FEW" class="goal-btn bg-amber-500/25 border-amber-400 text-amber-200 border rounded-xl py-2 px-1 text-[10px] font-bold text-center transition">
+                            Az Gol (Önerilen)
+                        </button>
+                        <button onclick="setGoalMode('REAL')" data-goal="REAL" class="goal-btn bg-slate-900 border border-slate-800 text-slate-300 rounded-xl py-2 px-1 text-[10px] font-bold text-center transition">
+                            Gerçekçi
+                        </button>
+                        <button onclick="setGoalMode('MANY')" data-goal="MANY" class="goal-btn bg-slate-900 border border-slate-800 text-slate-300 rounded-xl py-2 px-1 text-[10px] font-bold text-center transition">
+                            Çok Gol
+                        </button>
+                        <button onclick="setGoalMode('SURPRISE')" data-goal="SURPRISE" class="goal-btn bg-slate-900 border border-slate-800 text-slate-300 rounded-xl py-2 px-1 text-[10px] font-bold text-center transition">
+                            Sürpriz
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 pt-2 border-t border-slate-900">
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">👥 Diziliş</label>
+                    <div class="grid grid-cols-3 gap-1">
+                        <button onclick="setTeamSize(3)" data-size="3" class="size-btn bg-slate-900 border border-slate-800 text-slate-300 rounded-lg py-1 text-[11px] font-bold transition">3v3</button>
+                        <button onclick="setTeamSize(4)" data-size="4" class="size-btn bg-emerald-600/30 border border-emerald-400 text-emerald-200 rounded-lg py-1 text-[11px] font-bold transition">4v4</button>
+                        <button onclick="setTeamSize(5)" data-size="5" class="size-btn bg-slate-900 border border-slate-800 text-slate-300 rounded-lg py-1 text-[11px] font-bold transition">5v5</button>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">⚡ Derbiler</label>
+                    <select id="sel-preset" onchange="applyPreset(this.value)" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-2 py-1.5 text-xs font-semibold text-white focus:outline-none focus:border-emerald-500">
+                        <option value="GS_FB">Galatasaray - Fenerbahçe</option>
+                        <option value="BJK_TS">Beşiktaş - Trabzonspor</option>
+                        <option value="RMA_BAR">Real Madrid - Barcelona</option>
+                        <option value="MCI_LIV">Man City - Liverpool</option>
+                        <option value="ARG_FRA">Arjantin - Fransa</option>
+                        <option value="TUR_POR">Türkiye - Portekiz</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 pt-2 border-t border-slate-900">
+                <div class="bg-slate-900/70 p-2.5 rounded-xl border border-slate-800 space-y-2">
+                    <div class="text-xs font-bold text-slate-300 flex items-center justify-between">
+                        <span>Takım 1 (Alt)</span>
+                        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                    </div>
+                    <input type="text" id="inp-t1-name" value="Galatasaray" maxlength="16" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-2 py-1 text-xs text-white">
+                    <div class="flex items-center gap-1">
+                        <input type="text" id="inp-t1-code" value="GS" maxlength="3" class="w-10 bg-slate-950 border border-slate-800 rounded-lg px-1 py-1 text-xs text-center font-bold uppercase text-white">
+                        <input type="color" id="inp-t1-c1" value="#A90432" class="w-6 h-6 rounded cursor-pointer bg-transparent border-0">
+                        <input type="color" id="inp-t1-c2" value="#FDB912" class="w-6 h-6 rounded cursor-pointer bg-transparent border-0">
+                        <select id="sel-t1-pattern" class="flex-1 bg-slate-950 border border-slate-800 rounded-lg px-1 py-1 text-[10px] text-white">
+                            <option value="halves" selected>Parçalı</option>
+                            <option value="stripes_v">Dikey</option>
+                            <option value="stripes_h">Yatay</option>
+                            <option value="sash">Kuşak</option>
+                            <option value="quarters">Dama</option>
+                            <option value="solid">Düz</option>
+                            <option value="star">Yıldız</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="bg-slate-900/70 p-2.5 rounded-xl border border-slate-800 space-y-2">
+                    <div class="text-xs font-bold text-slate-300 flex items-center justify-between">
+                        <span>Takım 2 (Üst)</span>
+                        <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
+                    </div>
+                    <input type="text" id="inp-t2-name" value="Fenerbahçe" maxlength="16" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-2 py-1 text-xs text-white">
+                    <div class="flex items-center gap-1">
+                        <input type="text" id="inp-t2-code" value="FB" maxlength="3" class="w-10 bg-slate-950 border border-slate-800 rounded-lg px-1 py-1 text-xs text-center font-bold uppercase text-white">
+                        <input type="color" id="inp-t2-c1" value="#002D72" class="w-6 h-6 rounded cursor-pointer bg-transparent border-0">
+                        <input type="color" id="inp-t2-c2" value="#FFED00" class="w-6 h-6 rounded cursor-pointer bg-transparent border-0">
+                        <select id="sel-t2-pattern" class="flex-1 bg-slate-950 border border-slate-800 rounded-lg px-1 py-1 text-[10px] text-white">
+                            <option value="stripes_v" selected>Dikey</option>
+                            <option value="halves">Parçalı</option>
+                            <option value="stripes_h">Yatay</option>
+                            <option value="sash">Kuşak</option>
+                            <option value="quarters">Dama</option>
+                            <option value="solid">Düz</option>
+                            <option value="star">Yıldız</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 pt-2 border-t border-slate-900 items-center">
+                <div>
+                    <div class="flex justify-between text-[11px] mb-1">
+                        <span class="text-slate-400 font-semibold">Oyun Hızı</span>
+                        <span id="lbl-speed" class="text-emerald-400 font-bold">1.0x</span>
+                    </div>
+                    <input type="range" id="rng-speed" min="0.7" max="1.6" step="0.1" value="1.0" class="w-full accent-emerald-500 cursor-pointer">
+                </div>
+                <div>
+                    <label class="block text-[11px] text-slate-400 font-semibold mb-1">Süre</label>
+                    <select id="sel-duration" class="w-full bg-slate-900 border border-slate-800 text-xs rounded-lg px-2 py-1.5 text-white">
+                        <option value="30">30 Sn</option>
+                        <option value="45" selected>45 Sn</option>
+                        <option value="60">60 Sn</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        class StadiumAudio {
+            constructor() {
+                this.enabled = true;
+                this.ctx = null;
+                this.ambientNode = null;
+                this.ambientGain = null;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx) this.ctx = new AudioCtx();
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+                if (this.enabled && !this.ambientNode && this.ctx) {
+                    this.startCrowdAmbient();
+                }
+            }
+
+            startCrowdAmbient() {
+                if (!this.ctx) return;
+                try {
+                    const bufferSize = this.ctx.sampleRate * 5;
+                    const noiseBuffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                    const output = noiseBuffer.getChannelData(0);
+                    for (let i = 0; i < bufferSize; i++) {
+                        output[i] = (Math.random() * 2 - 1) * 0.6;
+                    }
+
+                    const whiteNoise = this.ctx.createBufferSource();
+                    whiteNoise.buffer = noiseBuffer;
+                    whiteNoise.loop = true;
+
+                    const filter = this.ctx.createBiquadFilter();
+                    filter.type = 'bandpass';
+                    filter.frequency.setValueAtTime(340, this.ctx.currentTime);
+                    filter.Q.setValueAtTime(0.6, this.ctx.currentTime);
+
+                    const gain = this.ctx.createGain();
+                    gain.gain.setValueAtTime(0.05, this.ctx.currentTime);
+
+                    whiteNoise.connect(filter);
+                    filter.connect(gain);
+                    gain.connect(this.ctx.destination);
+
+                    whiteNoise.start(0);
+                    this.ambientNode = whiteNoise;
+                    this.ambientGain = gain;
+                } catch (e) {
+                    console.log('Ses hatası:', e);
+                }
+            }
+
+            toggleSound(enable) {
+                this.enabled = enable;
+                if (this.ambientGain) {
+                    this.ambientGain.gain.setValueAtTime(enable ? 0.05 : 0.0, this.ctx ? this.ctx.currentTime : 0);
+                }
+                if (enable && !this.ambientNode) {
+                    this.init();
+                }
+            }
+
+            playKick(intensity = 1) {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(140 + intensity * 45, now);
+                osc.frequency.exponentialRampToValueAtTime(38, now + 0.09);
+
+                gain.gain.setValueAtTime(Math.min(0.28 * intensity, 0.38), now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.095);
+            }
+
+            playPostHit() {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(520, now);
+                osc.frequency.exponentialRampToValueAtTime(190, now + 0.16);
+
+                gain.gain.setValueAtTime(0.25, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.17);
+            }
+
+            playWhistle(long = false) {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const now = this.ctx.currentTime;
+                const dur = long ? 0.65 : 0.28;
+                const osc = this.ctx.createOscillator();
+                const lfo = this.ctx.createOscillator();
+                const lfoGain = this.ctx.createGain();
+                const mainGain = this.ctx.createGain();
+
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(2880, now);
+                osc.frequency.linearRampToValueAtTime(2760, now + dur);
+
+                lfo.frequency.setValueAtTime(40, now);
+                lfoGain.gain.setValueAtTime(125, now);
+                lfo.connect(lfoGain);
+                lfoGain.connect(osc.frequency);
+
+                mainGain.gain.setValueAtTime(0.001, now);
+                mainGain.gain.linearRampToValueAtTime(0.16, now + 0.025);
+                mainGain.gain.setValueAtTime(0.16, now + dur - 0.04);
+                mainGain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+                osc.connect(mainGain);
+                mainGain.connect(this.ctx.destination);
+                osc.start(now);
+                lfo.start(now);
+                osc.stop(now + dur);
+                lfo.stop(now + dur);
+            }
+
+            playOoooooGoalSong() {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const now = this.ctx.currentTime;
+                const bufferSize = this.ctx.sampleRate * 3.8;
+                const noiseBuffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                const output = noiseBuffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                    output[i] = Math.random() * 2 - 1;
+                }
+                const whiteNoise = this.ctx.createBufferSource();
+                whiteNoise.buffer = noiseBuffer;
+
+                const crowdFilter = this.ctx.createBiquadFilter();
+                crowdFilter.type = 'bandpass';
+                crowdFilter.frequency.setValueAtTime(650, now);
+                crowdFilter.Q.setValueAtTime(0.7, now);
+
+                const crowdGain = this.ctx.createGain();
+                crowdGain.gain.setValueAtTime(0.001, now);
+                crowdGain.gain.linearRampToValueAtTime(0.25, now + 0.15);
+                crowdGain.gain.setValueAtTime(0.22, now + 2.8);
+                crowdGain.gain.exponentialRampToValueAtTime(0.001, now + 3.75);
+
+                whiteNoise.connect(crowdFilter);
+                crowdFilter.connect(crowdGain);
+                crowdGain.connect(this.ctx.destination);
+                whiteNoise.start(now);
+                whiteNoise.stop(now + 3.8);
+
+                const riff = [
+                    { freq: 329.63, start: 0.05, dur: 0.52 },
+                    { freq: 329.63, start: 0.62, dur: 0.24 },
+                    { freq: 392.00, start: 0.90, dur: 0.34 },
+                    { freq: 329.63, start: 1.28, dur: 0.32 },
+                    { freq: 293.66, start: 1.64, dur: 0.32 },
+                    { freq: 261.63, start: 2.00, dur: 0.68 },
+                    { freq: 246.94, start: 2.72, dur: 0.85 }
+                ];
+
+                riff.forEach(note => {
+                    [-6, 0, 6].forEach((detuneCents, idx) => {
+                        const osc = this.ctx.createOscillator();
+                        const filter = this.ctx.createBiquadFilter();
+                        const gain = this.ctx.createGain();
+
+                        osc.type = idx === 1 ? 'sawtooth' : 'triangle';
+                        osc.frequency.setValueAtTime(note.freq, now + note.start);
+                        osc.detune.setValueAtTime(detuneCents, now + note.start);
+
+                        filter.type = 'lowpass';
+                        filter.frequency.setValueAtTime(1100, now + note.start);
+
+                        const peakVol = idx === 1 ? 0.11 : 0.08;
+                        gain.gain.setValueAtTime(0.001, now + note.start);
+                        gain.gain.linearRampToValueAtTime(peakVol, now + note.start + 0.04);
+                        gain.gain.setValueAtTime(peakVol * 0.9, now + note.start + note.dur - 0.06);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + note.start + note.dur);
+
+                        osc.connect(filter);
+                        filter.connect(gain);
+                        gain.connect(this.ctx.destination);
+
+                        osc.start(now + note.start);
+                        osc.stop(now + note.start + note.dur + 0.02);
+                    });
+                });
+            }
+        }
+
+        const audio = new StadiumAudio();
+
+        const THEMES = {
+            LEAGUE: { badgeText: '', pitchA: '#10682b', pitchB: '#147e35', lineColor: 'rgba(255, 255, 255, 0.95)', netColor: 'rgba(255, 255, 255, 0.55)', ballType: 'classic' },
+            UCL: { badgeText: '🌟 UEFA CHAMPIONS LEAGUE', badgeBg: 'rgba(15, 32, 67, 0.85)', badgeColor: '#93c5fd', badgeBorder: '#3b82f6', pitchA: '#061933', pitchB: '#051327', lineColor: 'rgba(191, 219, 254, 0.95)', netColor: 'rgba(96, 165, 250, 0.65)', ballType: 'ucl' },
+            UEL: { badgeText: '🔥 UEFA EUROPA LEAGUE', badgeBg: 'rgba(88, 28, 10, 0.85)', badgeColor: '#fdba74', badgeBorder: '#f97316', pitchA: '#0d381e', pitchB: '#092915', lineColor: 'rgba(254, 215, 170, 0.95)', netColor: 'rgba(251, 146, 60, 0.65)', ballType: 'uel' },
+            UECL: { badgeText: '💚 CONFERENCE LEAGUE', badgeBg: 'rgba(6, 78, 38, 0.85)', badgeColor: '#86efac', badgeBorder: '#22c55e', pitchA: '#0a3d1f', pitchB: '#072b15', lineColor: 'rgba(220, 252, 231, 0.95)', netColor: 'rgba(74, 222, 128, 0.65)', ballType: 'uecl' },
+            WC: { badgeText: '🏆 FIFA WORLD CUP', badgeBg: 'rgba(113, 63, 18, 0.85)', badgeColor: '#fde047', badgeBorder: '#eab308', pitchA: '#0f5c2b', pitchB: '#0c4921', lineColor: 'rgba(254, 249, 195, 0.95)', netColor: 'rgba(250, 204, 21, 0.65)', ballType: 'wc' }
+        };
+
+        const PRESETS = {
+            GS_FB: { t1: { name: 'Galatasaray', code: 'GS', c1: '#A90432', c2: '#FDB912', pat: 'halves' }, t2: { name: 'Fenerbahçe', code: 'FB', c1: '#002D72', c2: '#FFED00', pat: 'stripes_v' } },
+            BJK_TS: { t1: { name: 'Beşiktaş', code: 'BJK', c1: '#111111', c2: '#FFFFFF', pat: 'stripes_v' }, t2: { name: 'Trabzonspor', code: 'TS', c1: '#630D16', c2: '#3BB4E5', pat: 'stripes_v' } },
+            RMA_BAR: { t1: { name: 'Real Madrid', code: 'RMA', c1: '#FFFFFF', c2: '#FEBE10', pat: 'solid' }, t2: { name: 'Barcelona', code: 'BAR', c1: '#A50044', c2: '#004D98', pat: 'stripes_v' } },
+            MCI_LIV: { t1: { name: 'Man City', code: 'MCI', c1: '#6CABDD', c2: '#FFFFFF', pat: 'solid' }, t2: { name: 'Liverpool', code: 'LIV', c1: '#C8102E', c2: '#F6EB61', pat: 'solid' } },
+            ARG_FRA: { t1: { name: 'Arjantin', code: 'ARG', c1: '#74ACDF', c2: '#FFFFFF', pat: 'stripes_v' }, t2: { name: 'Fransa', code: 'FRA', c1: '#002395', c2: '#ED2939', pat: 'solid' } },
+            TUR_POR: { t1: { name: 'Türkiye', code: 'TUR', c1: '#E30A17', c2: '#FFFFFF', pat: 'stripes_h' }, t2: { name: 'Portekiz', code: 'POR', c1: '#046A38', c2: '#DA291C', pat: 'sash' } }
+        };
+
+        const canvas = document.getElementById('stadiumCanvas');
+        const ctx = canvas.getContext('2d');
+
+        let sim = {
+            running: false,
+            finished: false,
+            elapsedSec: 0,
+            totalDuration: 45,
+            simMinute: 0,
+            halfTimeShown: false,
+            goalPauseTimer: 0,
+            celebratingTeam: 0,
+            speedMult: 1.0,
+            teamSize: 4,
+            themeKey: 'LEAGUE',
+            goalMode: 'FEW', // Varsayılan olarak Az Gol modu
+            snowMode: false,
+            goals: [],
+            particles: [],
+            snowflakes: [],
+            fans: [],
+            players: [],
+            ball: { x: 0, y: 0, vx: 0, vy: 0, r: 10, spin: 0, trail: [] },
+            team1: { name: 'Galatasaray', code: 'GS', c1: '#A90432', c2: '#FDB912', pattern: 'halves', score: 0 },
+            team2: { name: 'Fenerbahçe', code: 'FB', c1: '#002D72', c2: '#FFED00', pattern: 'stripes_v', score: 0 }
+        };
+
+        let field = {
+            w: 360,
+            h: 520,
+            cx: 180,
+            cy: 260,
+            radius: 120,
+            goalAngleHalf: 0.27,
+            goalMouthHalf: 36,
+            goalDepth: 22
+        };
+
+        function resizeCanvas() {
+            const wrapper = document.getElementById('canvas-wrapper');
+            const rect = wrapper.getBoundingClientRect();
+            const scoreboardHeight = document.getElementById('scoreboard-card').offsetHeight || 75;
+            const availableH = rect.height - scoreboardHeight;
+            const dpr = window.devicePixelRatio || 1;
+
+            canvas.width = rect.width * dpr;
+            canvas.height = availableH * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            field.w = rect.width;
+            field.h = availableH;
+            field.cx = field.w / 2;
+            field.cy = field.h / 2;
+
+            const maxRByW = (field.w / 2) - 38;
+            const maxRByH = (field.h / 2) - 38;
+            field.radius = Math.max(90, Math.min(maxRByW, maxRByH));
+
+            field.goalAngleHalf = 0.275;
+            field.goalMouthHalf = Math.sin(field.goalAngleHalf) * field.radius;
+            field.goalDepth = Math.max(20, Math.round(field.radius * 0.165));
+
+            buildStadiumFans();
+            buildSnowflakes();
+
+            if (!sim.running && sim.elapsedSec === 0) {
+                setupKickoffPositions();
+            }
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+
+        function buildStadiumFans() {
+            sim.fans = [];
+            const { w, h, cx, cy, radius } = field;
+            const step = 8;
+            for (let y = 6; y <= h - 6; y += step) {
+                for (let x = 6; x <= w - 6; x += step) {
+                    const jx = x + (Math.random() * 3 - 1.5);
+                    const jy = y + (Math.random() * 3 - 1.5);
+                    const dist = Math.hypot(jx - cx, jy - cy);
+
+                    if (dist > radius + 5) {
+                        if (jy < cy - radius * 0.5 || jy > cy + radius * 0.5) {
+                            const team = jy < cy ? 2 : 1;
+                            sim.fans.push({
+                                x: jx,
+                                y: jy,
+                                team,
+                                phase: Math.random() * Math.PI * 2,
+                                hasScarf: Math.random() < 0.38,
+                                colorAlt: Math.random() < 0.5
+                            });
+                        }
+                    }
+                }
+            }
+        }
+
+        function buildSnowflakes() {
+            sim.snowflakes = [];
+            for (let i = 0; i < 65; i++) {
+                sim.snowflakes.push({
+                    x: Math.random() * field.w,
+                    y: Math.random() * field.h,
+                    r: 1.5 + Math.random() * 2.2,
+                    vy: 25 + Math.random() * 40,
+                    vx: -10 + Math.random() * 20,
+                    phase: Math.random() * Math.PI * 2
+                });
+            }
+        }
+
+        function setupKickoffPositions() {
+            const { cx, cy, radius, goalAngleHalf } = field;
+            const goalChordX = Math.cos(goalAngleHalf) * radius;
+
+            const ballR = Math.max(7, Math.round(radius * 0.056));
+            sim.ball = {
+                x: cx,
+                y: cy,
+                vx: 0,
+                vy: 0,
+                r: ballR,
+                spin: 0,
+                trail: []
+            };
+
+            const pRadius = sim.teamSize === 3 ? Math.round(radius * 0.094)
+                          : sim.teamSize === 4 ? Math.round(radius * 0.084)
+                          : Math.round(radius * 0.076);
+
+            sim.players = [];
+
+            const gkOffsetX = goalChordX - 6;
+            const gkPatrolSpan = field.goalMouthHalf - 7;
+
+            // Takım 1 Kalecisi (Sol Kale)
+            sim.players.push({
+                team: 1,
+                isGK: true,
+                num: 1,
+                x: cx - gkOffsetX,
+                y: cy,
+                baseX: cx - gkOffsetX,
+                minY: cy - gkPatrolSpan,
+                maxY: cy + gkPatrolSpan,
+                speed: radius * 0.38,
+                dir: 1,
+                r: pRadius * 1.1
+            });
+
+            // Takım 2 Kalecisi (Sağ Kale)
+            sim.players.push({
+                team: 2,
+                isGK: true,
+                num: 1,
+                x: cx + gkOffsetX,
+                y: cy,
+                baseX: cx + gkOffsetX,
+                minY: cy - gkPatrolSpan,
+                maxY: cy + gkPatrolSpan,
+                speed: radius * 0.38,
+                dir: -1,
+                r: pRadius * 1.1
+            });
+
+            const formations = {
+                3: [
+                    { rx: -0.48, ry: 0 },
+                    { rx: -0.20, ry: -0.32 },
+                    { rx: -0.20, ry: 0.32 }
+                ],
+                4: [
+                    { rx: -0.46, ry: -0.24 },
+                    { rx: -0.46, ry: 0.24 },
+                    { rx: -0.20, ry: -0.34 },
+                    { rx: -0.20, ry: 0.34 }
+                ],
+                5: [
+                    { rx: -0.52, ry: 0 },
+                    { rx: -0.35, ry: -0.34 },
+                    { rx: -0.35, ry: 0.34 },
+                    { rx: -0.15, ry: -0.22 },
+                    { rx: -0.15, ry: 0.22 }
+                ]
+            };
+
+            const coords = formations[sim.teamSize];
+            const basePlayerSpeed = radius * 0.82 * sim.speedMult;
+
+            // Takım 1 Oyuncuları (Solda)
+            coords.forEach((pt, idx) => {
+                const ang = -Math.PI * 0.25 + Math.random() * Math.PI * 0.5;
+                sim.players.push({
+                    team: 1,
+                    isGK: false,
+                    num: idx + 2,
+                    x: cx + pt.rx * radius,
+                    y: cy + pt.ry * radius,
+                    vx: Math.cos(ang) * basePlayerSpeed,
+                    vy: Math.sin(ang) * basePlayerSpeed,
+                    r: pRadius
+                });
+            });
+
+            // Takım 2 Oyuncuları (Sağda)
+            coords.forEach((pt, idx) => {
+                const ang = Math.PI * 0.75 + Math.random() * Math.PI * 0.5;
+                sim.players.push({
+                    team: 2,
+                    isGK: false,
+                    num: idx + 2,
+                    x: cx - pt.rx * radius,
+                    y: cy + pt.ry * radius,
+                    vx: Math.cos(ang) * basePlayerSpeed,
+                    vy: Math.sin(ang) * basePlayerSpeed,
+                    r: pRadius
+                });
+            });
+
+            // İlk başlama vuruşunda topa rastgele yön ver
+            const bAngle = Math.random() * Math.PI * 2;
+            const bSpeed = radius * 0.95 * sim.speedMult;
+            sim.ball.vx = Math.cos(bAngle) * bSpeed;
+            sim.ball.vy = Math.sin(bAngle) * bSpeed;
+        }
+
+        function spawnParticles(x, y, c1, c2, count = 20, speedScale = 1) {
+            for (let i = 0; i < count; i++) {
+                const a = Math.random() * Math.PI * 2;
+                const spd = (35 + Math.random() * 130) * speedScale;
+                sim.particles.push({
+                    x, y,
+                    vx: Math.cos(a) * spd,
+                    vy: Math.sin(a) * spd,
+                    life: 1.0,
+                    decay: 1.1 + Math.random() * 0.9,
+                    size: 2.0 + Math.random() * 3.2,
+                    color: i % 2 === 0 ? c1 : c2
+                });
+            }
+        }
+
+        function closestPointOnSegment(px, py, ax, ay, bx, by) {
+            const abx = bx - ax;
+            const aby = by - ay;
+            const lenSq = abx * abx + aby * aby;
+            if (lenSq === 0) return { x: ax, y: ay };
+            let t = ((px - ax) * abx + (py - ay) * aby) / lenSq;
+            t = Math.max(0, Math.min(1, t));
+            return { x: ax + t * abx, y: ay + t * aby };
+        }
+
+        function collideCircleWithWall(obj, ax, ay, bx, by, restitution = 0.95, isPost = false) {
+            const closest = closestPointOnSegment(obj.x, obj.y, ax, ay, bx, by);
+            const dx = obj.x - closest.x;
+            const dy = obj.y - closest.y;
+            const dist = Math.hypot(dx, dy);
+
+            if (dist < obj.r && dist > 0.0001) {
+                const nx = dx / dist;
+                const ny = dy / dist;
+                obj.x = closest.x + nx * obj.r;
+                obj.y = closest.y + ny * obj.r;
+
+                const vn = obj.vx * nx + obj.vy * ny;
+                if (vn < 0) {
+                    obj.vx -= (1 + restitution) * vn * nx;
+                    obj.vy -= (1 + restitution) * vn * ny;
+                    if (isPost && obj === sim.ball) audio.playPostHit();
+                }
+            }
+        }
+
+        function updatePhysics(dt) {
+            if (sim.snowMode) {
+                sim.snowflakes.forEach(f => {
+                    f.y += f.vy * dt;
+                    f.x += (f.vx + Math.sin(f.y * 0.03 + f.phase) * 10) * dt;
+                    if (f.y > field.h) { f.y = -5; f.x = Math.random() * field.w; }
+                    if (f.x < 0) f.x = field.w;
+                    if (f.x > field.w) f.x = 0;
+                });
+            }
+
+            for (let i = sim.particles.length - 1; i >= 0; i--) {
+                const pt = sim.particles[i];
+                pt.x += pt.vx * dt;
+                pt.y += pt.vy * dt;
+                pt.life -= pt.decay * dt;
+                if (pt.life <= 0) sim.particles.splice(i, 1);
+            }
+
+            if (sim.goalPauseTimer > 0) {
+                sim.goalPauseTimer -= dt;
+                if (sim.goalPauseTimer <= 0) {
+                    sim.goalPauseTimer = 0;
+                    sim.celebratingTeam = 0;
+                    document.getElementById('goal-swipe-layer').classList.add('hidden');
+                    setupKickoffPositions();
+                    if (!sim.finished) audio.playWhistle(false);
+                }
+                return;
+            }
+
+            if (!sim.running || sim.finished) return;
+
+            sim.elapsedSec += dt;
+            const progress = Math.min(sim.elapsedSec / sim.totalDuration, 1);
+            sim.simMinute = Math.min(90, Math.floor(progress * 90));
+
+            const totalSimSec = Math.floor(progress * 90 * 60);
+            const mins = String(Math.floor(totalSimSec / 60)).padStart(2, '0');
+            const secs = String(totalSimSec % 60).padStart(2, '0');
+            document.getElementById('sb-clock').textContent = `${mins}:${secs}`;
+
+            if (!sim.halfTimeShown && sim.simMinute >= 45) {
+                sim.halfTimeShown = true;
+                showStatusBanner('DEVRE ARASI', `${sim.team1.name} ${sim.team1.score} - ${sim.team2.score} ${sim.team2.name}`, '#38bdf8', 1500);
+                setupKickoffPositions();
+                audio.playWhistle(true);
+            }
+
+            if (progress >= 1) {
+                finishMatch();
+                return;
+            }
+
+            const { cx, cy, radius, goalAngleHalf, goalMouthHalf, goalDepth } = field;
+            const goalChordX = Math.cos(goalAngleHalf) * radius;
+            const leftGoalLineX = cx - goalChordX;
+            const rightGoalLineX = cx + goalChordX;
+            const goalTopMouth = cy - goalMouthHalf;
+            const goalBotMouth = cy + goalMouthHalf;
+
+            const minPSpeed = radius * 0.42 * sim.speedMult;
+            const maxPSpeed = radius * 0.78 * sim.speedMult;
+
+            // Gol moduna göre oyuncu ve top hızlarını optimize et (Az Gol modunda goller çok daha seyrek ve savunma dirençli)
+            const goalModeMult = sim.goalMode === 'FEW' ? 0.38
+                               : sim.goalMode === 'REAL' ? 0.55
+                               : sim.goalMode === 'SURPRISE' ? 0.68
+                               : 0.90;
+
+            const penR = goalMouthHalf * 1.5;
+
+            sim.players.forEach(p => {
+                if (p.isGK) {
+                    // Kaleci sadece kendi ceza sahasındayken top oradaysa 1.4x hızla topa hamle yapar, aksi halde çizgisinde mekik dokur
+                    const inPenArea = p.team === 1 ? (sim.ball.x <= leftGoalLineX + penR && Math.abs(sim.ball.y - cy) <= penR)
+                                                   : (sim.ball.x >= rightGoalLineX - penR && Math.abs(sim.ball.y - cy) <= penR);
+
+                    if (inPenArea) {
+                        const toBallX = sim.ball.x - p.x;
+                        const toBallY = sim.ball.y - p.y;
+                        const distB = Math.hypot(toBallX, toBallY);
+                        if (distB > 1) {
+                            p.x += (toBallX / distB) * p.speed * 1.4 * sim.speedMult * dt;
+                            p.y += (toBallY / distB) * p.speed * 1.4 * sim.speedMult * dt;
+                        }
+                    } else {
+                        p.y += p.speed * p.dir * sim.speedMult * 0.9 * dt;
+                        if (p.y <= p.minY) {
+                            p.y = p.minY;
+                            p.dir = 1;
+                        } else if (p.y >= p.maxY) {
+                            p.y = p.maxY;
+                            p.dir = -1;
+                        }
+                    }
+                    return;
+                }
+
+                const toBallX = sim.ball.x - p.x;
+                const toBallY = sim.ball.y - p.y;
+                const distB = Math.hypot(toBallX, toBallY);
+                if (distB > 1) {
+                    const attractPow = 48;
+                    p.vx += (toBallX / distB) * attractPow * sim.speedMult * goalModeMult * dt;
+                    p.vy += (toBallY / distB) * attractPow * sim.speedMult * goalModeMult * dt;
+                }
+
+                p.x += p.vx * dt;
+                p.y += p.vy * dt;
+
+                const spd = Math.hypot(p.vx, p.vy);
+                if (spd > 0.01) {
+                    const clamped = Math.max(minPSpeed, Math.min(maxPSpeed, spd));
+                    p.vx = (p.vx / spd) * clamped;
+                    p.vy = (p.vy / spd) * clamped;
+                }
+
+                const dxC = p.x - cx;
+                const dyC = p.y - cy;
+                const distC = Math.hypot(dxC, dyC);
+                const maxDistP = radius - p.r;
+                if (distC > maxDistP && distC > 0.001) {
+                    const nx = dxC / distC;
+                    const ny = dyC / distC;
+                    p.x = cx + nx * maxDistP;
+                    p.y = cy + ny * maxDistP;
+                    const vn = p.vx * nx + p.vy * ny;
+                    if (vn > 0) {
+                        p.vx -= 1.95 * vn * nx;
+                        p.vy -= 1.95 * vn * ny;
+                    }
+                }
+            });
+
+            for (let i = 0; i < sim.players.length; i++) {
+                for (let j = i + 1; j < sim.players.length; j++) {
+                    const a = sim.players[i];
+                    const b = sim.players[j];
+                    const dx = b.x - a.x;
+                    const dy = b.y - a.y;
+                    const dist = Math.hypot(dx, dy);
+                    const minD = a.r + b.r;
+
+                    if (dist < minD && dist > 0.001) {
+                        const nx = dx / dist;
+                        const ny = dy / dist;
+                        const overlap = minD - dist;
+
+                        if (a.isGK && !b.isGK) {
+                            b.x += nx * overlap;
+                            b.y += ny * overlap;
+                        } else if (!a.isGK && b.isGK) {
+                            a.x -= nx * overlap;
+                            a.y -= ny * overlap;
+                        } else {
+                            a.x -= nx * (overlap / 2);
+                            a.y -= ny * (overlap / 2);
+                            b.x += nx * (overlap / 2);
+                            b.y += ny * (overlap / 2);
+                        }
+                    }
+                }
+            }
+
+            const ballObj = sim.ball;
+
+            // Sıkışma önleyici (Anti-stuck): Top çok yavaşlar ve oyuncular arasında kalırsa dışa doğru itme kuvveti ekle
+            const bSpdCheck = Math.hypot(ballObj.vx, ballObj.vy);
+            if (bSpdCheck < 12) {
+                const angleAway = Math.atan2(ballObj.y - cy, ballObj.x - cx);
+                ballObj.vx += Math.cos(angleAway) * 85 * dt;
+                ballObj.vy += Math.sin(angleAway) * 85 * dt;
+            }
+
+            ballObj.trail.push({ x: ballObj.x, y: ballObj.y });
+            if (ballObj.trail.length > 10) ballObj.trail.shift();
+
+            ballObj.x += ballObj.vx * dt;
+            ballObj.y += ballObj.vy * dt;
+            ballObj.spin += (ballObj.vx * 0.03) * dt;
+
+            const minBSpeed = radius * 0.45 * sim.speedMult;
+            const maxBSpeed = radius * (sim.goalMode === 'FEW' ? 0.85 : sim.goalMode === 'MANY' ? 1.4 : 1.0) * sim.speedMult;
+            const bSpd = Math.hypot(ballObj.vx, ballObj.vy);
+            if (bSpd > 0.01) {
+                const clampedB = Math.max(minBSpeed, Math.min(maxBSpeed, bSpd));
+                ballObj.vx = (ballObj.vx / bSpd) * clampedB;
+                ballObj.vy = (ballObj.vy / bSpd) * clampedB;
+            }
+
+            const dxBC = ballObj.x - cx;
+            const dyBC = ballObj.y - cy;
+            const distBC = Math.hypot(dxBC, dyBC);
+            const inLeftMouthY = (ballObj.x < cx && Math.abs(dyBC) < goalMouthHalf - ballObj.r * 0.15);
+            const inRightMouthY = (ballObj.x > cx && Math.abs(dyBC) < goalMouthHalf - ballObj.r * 0.15);
+
+            if (!inLeftMouthY && !inRightMouthY && distBC > radius - ballObj.r && distBC > 0.001) {
+                const nx = dxBC / distBC;
+                const ny = dyBC / distBC;
+                ballObj.x = cx + nx * (radius - ballObj.r);
+                ballObj.y = cy + ny * (radius - ballObj.r);
+
+                const vn = ballObj.vx * nx + ballObj.vy * ny;
+                if (vn > 0) {
+                    ballObj.vx -= 1.96 * vn * nx;
+                    ballObj.vy -= 1.96 * vn * ny;
+                    audio.playKick(0.5);
+                }
+            }
+
+            const leftGoalBackX = leftGoalLineX - goalDepth;
+            collideCircleWithWall(ballObj, leftGoalLineX, goalTopMouth, leftGoalBackX, goalTopMouth, 0.95, true);
+            collideCircleWithWall(ballObj, leftGoalLineX, goalBotMouth, leftGoalBackX, goalBotMouth, 0.95, true);
+            collideCircleWithWall(ballObj, leftGoalBackX, goalTopMouth, leftGoalBackX, goalBotMouth, 0.5, false);
+
+            const rightGoalBackX = rightGoalLineX + goalDepth;
+            collideCircleWithWall(ballObj, rightGoalLineX, goalTopMouth, rightGoalBackX, goalTopMouth, 0.95, true);
+            collideCircleWithWall(ballObj, rightGoalLineX, goalBotMouth, rightGoalBackX, goalBotMouth, 0.95, true);
+            collideCircleWithWall(ballObj, rightGoalBackX, goalTopMouth, rightGoalBackX, goalBotMouth, 0.5, false);
+
+            sim.players.forEach(p => {
+                const dx = ballObj.x - p.x;
+                const dy = ballObj.y - p.y;
+                const dist = Math.hypot(dx, dy);
+                const minD = ballObj.r + p.r;
+
+                if (dist < minD && dist > 0.001) {
+                    const nx = dx / dist;
+                    const ny = dy / dist;
+
+                    ballObj.x = p.x + nx * (minD + 0.6);
+                    ballObj.y = p.y + ny * (minD + 0.6);
+
+                    const rvx = ballObj.vx - p.vx;
+                    const rvy = ballObj.vy - p.vy;
+                    const velAlongNormal = rvx * nx + rvy * ny;
+
+                    if (velAlongNormal < 0) {
+                        const kickBoost = p.isGK ? 1.06 : 1.02;
+                        const imp = -(1 + kickBoost) * velAlongNormal;
+                        ballObj.vx += imp * nx + p.vx * 0.25;
+                        ballObj.vy += imp * ny + p.vy * 0.25;
+
+                        if (p.isGK) {
+                            const outDir = p.team === 1 ? 1 : -1;
+                            if (Math.sign(ballObj.vx) !== outDir) ballObj.vx = outDir * Math.abs(ballObj.vx);
+                        }
+
+                        const teamObj = p.team === 1 ? sim.team1 : sim.team2;
+                        audio.playKick(p.isGK ? 1.2 : 1.0);
+                        spawnParticles(ballObj.x - nx * ballObj.r, ballObj.y - ny * ballObj.r, p.isGK ? '#38bdf8' : teamObj.c1, teamObj.c2, 10, 0.8);
+                    }
+                }
+            });
+
+            if (ballObj.x - ballObj.r * 0.35 < leftGoalLineX && ballObj.y > goalTopMouth && ballObj.y < goalBotMouth) {
+                triggerGoal(2);
+            }
+            else if (ballObj.x + ballObj.r * 0.35 > rightGoalLineX && ballObj.y > goalTopMouth && ballObj.y < goalBotMouth) {
+                triggerGoal(1);
+            }
+        }
+
+        function triggerGoal(scoringTeamId) {
+            const scorer = scoringTeamId === 1 ? sim.team1 : sim.team2;
+            scorer.score += 1;
+            sim.celebratingTeam = scoringTeamId;
+
+            sim.goals.push({
+                minute: sim.simMinute,
+                code: scorer.code,
+                c1: scorer.c1,
+                c2: scorer.c2
+            });
+
+            document.getElementById('sb-t1-score').textContent = sim.team1.score;
+            document.getElementById('sb-t2-score').textContent = sim.team2.score;
+            renderGoalTimeline();
+
+            spawnParticles(sim.ball.x, sim.ball.y, scorer.c1, scorer.c2, 50, 1.3);
+            audio.playOoooooGoalSong();
+
+            const swipeLayer = document.getElementById('goal-swipe-layer');
+            const swipeContent = document.getElementById('goal-swipe-content');
+            const swipeText = document.getElementById('goal-swipe-text');
+            const swipeSub = document.getElementById('goal-swipe-sub');
+
+            swipeText.style.color = scorer.c2;
+            swipeSub.textContent = `${scorer.name.toUpperCase()} • ${sim.simMinute}'`;
+            swipeSub.style.borderColor = scorer.c2;
+
+            swipeLayer.classList.remove('hidden');
+            swipeContent.classList.remove('animate-goal-swipe');
+            void swipeContent.offsetWidth;
+            swipeContent.classList.add('animate-goal-swipe');
+
+            sim.goalPauseTimer = 3.8;
+        }
+
+        function finishMatch() {
+            sim.finished = true;
+            sim.running = false;
+            document.getElementById('sb-clock').textContent = '90:00';
+            document.getElementById('match-status-dot').classList.replace('bg-emerald-500', 'bg-red-500');
+            updatePlayButtonUI();
+            audio.playWhistle(true);
+
+            let msg = 'MAÇ BERABERE!';
+            let col = '#fbbf24';
+            if (sim.team1.score > sim.team2.score) {
+                msg = `KAZANAN: ${sim.team1.name.toUpperCase()}!`;
+                col = sim.team1.c2;
+            } else if (sim.team2.score > sim.team1.score) {
+                msg = `KAZANAN: ${sim.team2.name.toUpperCase()}!`;
+                col = sim.team2.c2;
+            }
+            showStatusBanner('MAÇ SONUCU', `${sim.team1.score} - ${sim.team2.score} • ${msg}`, col, 0);
+        }
+
+        function renderGoalTimeline() {
+            const box = document.getElementById('goal-timeline');
+            if (sim.goals.length === 0) {
+                box.innerHTML = '<span class="text-slate-500 italic text-[9px]">Başlama vuruşu bekleniyor...</span>';
+                return;
+            }
+            box.innerHTML = sim.goals.map(g => `
+                <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-bold border"
+                      style="background-color: ${g.c1}44; border-color: ${g.c2}; color: #fff;">
+                    <span>⚽ ${g.minute}'</span>
+                    <span style="color: ${g.c2}">${g.code}</span>
+                </span>
+            `).join('');
+        }
+
+        let statusTimer = null;
+        function showStatusBanner(title, sub, color = '#10b981', duration = 1200) {
+            const el = document.getElementById('status-banner');
+            const box = document.getElementById('status-box');
+            const t = document.getElementById('status-title');
+            const s = document.getElementById('status-sub');
+
+            t.textContent = title;
+            t.style.color = color;
+            s.textContent = sub;
+            box.style.borderColor = color;
+            el.classList.remove('opacity-0');
+
+            clearTimeout(statusTimer);
+            if (duration > 0) {
+                statusTimer = setTimeout(() => el.classList.add('opacity-0'), duration);
+            }
+        }
+
+        function drawStadium(nowMs) {
+            const theme = THEMES[sim.themeKey];
+            const { w, h, cx, cy, radius, goalAngleHalf, goalMouthHalf, goalDepth } = field;
+            const goalChordX = Math.cos(goalAngleHalf) * radius;
+            const leftGoalLineX = cx - goalChordX;
+            const rightGoalLineX = cx + goalChordX;
+
+            ctx.clearRect(0, 0, w, h);
+
+            // Tüm Arka Planı Stadyum Tribün Rengine ve Dokusuna Dönüştür
+            const bgGrad = ctx.createRadialGradient(cx, cy, radius * 0.3, cx, cy, Math.max(w, h) * 0.9);
+            bgGrad.addColorStop(0, sim.team1.c1);
+            bgGrad.addColorStop(0.5, sim.team2.c1 + 'cc');
+            bgGrad.addColorStop(1, '#020617');
+            ctx.fillStyle = bgGrad;
+            ctx.fillRect(0, 0, w, h);
+
+            // Tribün Basamakları / Halkaları (Saha Çevresi Dahil Tüm Boşlukları Dolduracak Şekilde)
+            ctx.save();
+            ctx.lineWidth = 1.5;
+            for (let rRing = radius + 2; rRing < Math.max(w, h) * 1.2; rRing += 8) {
+                ctx.beginPath();
+                ctx.arc(cx, cy, rRing, 0, Math.PI * 2);
+                ctx.strokeStyle = rRing % 16 === 0 ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.25)';
+                ctx.stroke();
+            }
+            ctx.restore();
+
+            const timeSec = nowMs / 1000;
+            sim.fans.forEach(f => {
+                const isTeam1 = f.team === 1;
+                const tObj = isTeam1 ? sim.team1 : sim.team2;
+                const isCelebrating = sim.celebratingTeam === f.team;
+
+                const bounceAmp = isCelebrating ? 4.5 : 1.2;
+                const bounceFreq = isCelebrating ? 16 : 4;
+                const dy = Math.sin(timeSec * bounceFreq + f.phase) * bounceAmp;
+
+                ctx.beginPath();
+                ctx.arc(f.x, f.y + dy, isCelebrating ? 3.4 : 2.8, 0, Math.PI * 2);
+                ctx.fillStyle = f.colorAlt ? tObj.c2 : '#ffffff';
+                ctx.fill();
+
+                if (f.hasScarf || isCelebrating) {
+                    ctx.strokeStyle = f.colorAlt ? tObj.c1 : tObj.c2;
+                    ctx.lineWidth = 1.6;
+                    ctx.beginPath();
+                    ctx.moveTo(f.x - 3.5, f.y + dy - 3);
+                    ctx.lineTo(f.x + 3.5, f.y + dy - 3);
+                    ctx.stroke();
+                }
+            });
+
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+            ctx.clip();
+
+            const stripeCount = 14;
+            const stripeW = (radius * 2) / stripeCount;
+            for (let i = 0; i < stripeCount; i++) {
+                ctx.fillStyle = sim.snowMode ? (i % 2 === 0 ? '#e2e8f0' : '#cbd5e1') : (i % 2 === 0 ? theme.pitchA : theme.pitchB);
+                ctx.fillRect((cx - radius) + i * stripeW, cy - radius, stripeW + 0.5, radius * 2);
+            }
+
+            const lineCol = sim.snowMode ? '#ea580c' : theme.lineColor;
+            ctx.strokeStyle = lineCol;
+            ctx.lineWidth = 2.2;
+
+            ctx.beginPath();
+            ctx.moveTo(cx, cy - radius);
+            ctx.lineTo(cx, cy + radius);
+            ctx.stroke();
+
+            const centerR = radius * 0.28;
+            ctx.beginPath();
+            ctx.arc(cx, cy, centerR, 0, Math.PI * 2);
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.arc(cx, cy, 3.5, 0, Math.PI * 2);
+            ctx.fillStyle = lineCol;
+            ctx.fill();
+
+            const penR = goalMouthHalf * 1.5;
+            ctx.beginPath();
+            ctx.arc(leftGoalLineX, cy, penR, -Math.PI * 0.5, Math.PI * 0.5);
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.arc(rightGoalLineX, cy, penR, Math.PI * 0.5, Math.PI * 1.5);
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.moveTo(leftGoalLineX, cy - goalMouthHalf);
+            ctx.lineTo(leftGoalLineX, cy + goalMouthHalf);
+            ctx.moveTo(rightGoalLineX, cy - goalMouthHalf);
+            ctx.lineTo(rightGoalLineX, cy + goalMouthHalf);
+            ctx.stroke();
+
+            ctx.restore();
+
+            ctx.save();
+            ctx.strokeStyle = sim.snowMode ? '#ea580c' : theme.lineColor;
+            ctx.lineWidth = 3.0;
+            ctx.beginPath();
+            ctx.arc(cx, cy, radius, Math.PI * 1.0 - goalAngleHalf, Math.PI * 1.0 + goalAngleHalf, true);
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.arc(cx, cy, radius, Math.PI * 0.0 - goalAngleHalf, Math.PI * 0.0 + goalAngleHalf, true);
+            ctx.stroke();
+            ctx.restore();
+
+            drawStraightGoalHorizontal(leftGoalLineX, cy, -goalDepth, goalMouthHalf, sim.team1, theme);
+            drawStraightGoalHorizontal(rightGoalLineX, cy, goalDepth, goalMouthHalf, sim.team2, theme);
+
+            drawBall();
+
+            sim.players.forEach(p => {
+                if (p.isGK) {
+                    drawCurvedGoalKeeperHorizontal(p);
+                } else {
+                    drawPatternedPlayer(p);
+                }
+            });
+
+            sim.particles.forEach(pt => {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, pt.life);
+                ctx.fillStyle = pt.color;
+                ctx.fillRect(pt.x - pt.size / 2, pt.y - pt.size / 2, pt.size, pt.size);
+                ctx.restore();
+            });
+
+            if (sim.snowMode) {
+                ctx.save();
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+                sim.snowflakes.forEach(f => {
+                    ctx.beginPath();
+                    ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+                ctx.restore();
+            }
+        }
+
+        function drawStraightGoalHorizontal(goalLineX, cy, depthSigned, mouthHalf, teamObj, theme) {
+            const backX = goalLineX + depthSigned;
+            const topY = cy - mouthHalf;
+            const botY = cy + mouthHalf;
+
+            ctx.save();
+            ctx.beginPath();
+            ctx.moveTo(goalLineX, topY);
+            ctx.lineTo(backX, topY);
+            ctx.lineTo(backX, botY);
+            ctx.lineTo(goalLineX, botY);
+            ctx.fillStyle = 'rgba(11, 19, 38, 0.75)';
+            ctx.fill();
+
+            ctx.save();
+            ctx.clip();
+            ctx.strokeStyle = sim.snowMode ? 'rgba(234, 88, 12, 0.55)' : theme.netColor;
+            ctx.lineWidth = 1.0;
+            const netStep = 5;
+            for (let y = topY; y <= botY; y += netStep) {
+                ctx.beginPath();
+                ctx.moveTo(goalLineX, y);
+                ctx.lineTo(backX, y);
+                ctx.stroke();
+            }
+            const stepX = depthSigned > 0 ? netStep : -netStep;
+            for (let x = goalLineX; depthSigned > 0 ? x <= backX : x >= backX; x += stepX) {
+                ctx.beginPath();
+                ctx.moveTo(x, topY);
+                ctx.lineTo(x, botY);
+                ctx.stroke();
+            }
+            ctx.restore();
+
+            ctx.beginPath();
+            ctx.moveTo(goalLineX, topY);
+            ctx.lineTo(backX, topY);
+            ctx.lineTo(backX, botY);
+            ctx.lineTo(goalLineX, botY);
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 3.2;
+            ctx.lineJoin = 'round';
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        function drawCurvedGoalKeeperHorizontal(p) {
+            const team = p.team === 1 ? sim.team1 : sim.team2;
+            const { x, y, r } = p;
+            const isTeam1 = p.team === 1;
+
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(x + 2, y + 3, r, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+            ctx.fill();
+
+            ctx.beginPath();
+            const startAngle = isTeam1 ? -Math.PI * 0.5 : Math.PI * 0.5;
+            const endAngle = isTeam1 ? Math.PI * 0.5 : Math.PI * 1.5;
+            ctx.arc(x, y, r, startAngle, endAngle);
+            ctx.closePath();
+
+            ctx.fillStyle = team.c1;
+            ctx.fill();
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 2.6;
+            ctx.stroke();
+
+            ctx.fillStyle = '#38bdf8';
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 1.0;
+            [-r * 0.75, r * 0.75].forEach(gy => {
+                ctx.beginPath();
+                ctx.arc(x, y + gy, r * 0.26, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+            });
+
+            ctx.save();
+            ctx.font = `800 ${Math.max(8, Math.round(r * 0.5))}px "Outfit", sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.strokeStyle = 'rgba(0, 0, 0, 0.9)';
+            ctx.lineWidth = 2.5;
+            const label = 'GK';
+            ctx.strokeText(label, x + (isTeam1 ? -1.5 : 1.5), y);
+            ctx.fillStyle = '#7dd3fc';
+            ctx.fillText(label, x + (isTeam1 ? -1.5 : 1.5), y);
+            ctx.restore();
+
+            ctx.restore();
+        }
+
+        function drawPatternedPlayer(p) {
+            const team = p.team === 1 ? sim.team1 : sim.team2;
+            const { x, y, r } = p;
+
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(x + 2, y + 3, r, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.arc(x, y, r, 0, Math.PI * 2);
+            ctx.clip();
+
+            ctx.fillStyle = team.c1;
+            ctx.fillRect(x - r, y - r, r * 2, r * 2);
+
+            ctx.fillStyle = team.c2;
+            switch (team.pattern) {
+                case 'halves':
+                    ctx.fillRect(x - r, y, r * 2, r);
+                    break;
+                case 'stripes_v':
+                    const sw = r * 0.42;
+                    ctx.fillRect(x - r * 0.65, y - r, sw, r * 2);
+                    ctx.fillRect(x + r * 0.23, y - r, sw, r * 2);
+                    break;
+                case 'stripes_h':
+                    const sh = r * 0.42;
+                    ctx.fillRect(x - r, y - r * 0.65, r * 2, sh);
+                    ctx.fillRect(x - r, y + r * 0.23, r * 2, sh);
+                    break;
+                case 'sash':
+                    ctx.save();
+                    ctx.translate(x, y);
+                    ctx.rotate(-Math.PI / 4);
+                    ctx.fillRect(-r * 1.4, -r * 0.34, r * 2.8, r * 0.68);
+                    ctx.restore();
+                    break;
+                case 'quarters':
+                    ctx.fillRect(x, y - r, r, r);
+                    ctx.fillRect(x - r, y, r, r);
+                    break;
+                case 'star':
+                    drawStarPolygon(ctx, x, y, 5, r * 0.85, r * 0.38);
+                    ctx.fill();
+                    break;
+                case 'solid':
+                default:
+                    ctx.beginPath();
+                    ctx.arc(x, y, r * 0.65, 0, Math.PI * 2);
+                    ctx.strokeStyle = team.c2;
+                    ctx.lineWidth = 2.2;
+                    ctx.stroke();
+                    break;
+            }
+
+            ctx.restore();
+
+            ctx.beginPath();
+            ctx.arc(x, y, r - 0.6, 0, Math.PI * 2);
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 1.8;
+            ctx.stroke();
+
+            ctx.save();
+            ctx.font = `700 ${Math.max(8, Math.round(r * 0.55))}px "Outfit", sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.strokeStyle = 'rgba(0, 0, 0, 0.95)';
+            ctx.lineWidth = 2.5;
+            const label = team.code;
+            ctx.strokeText(label, x, y);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillText(label, x, y);
+            ctx.restore();
+        }
+
+        function drawStarPolygon(ctx, cx, cy, spikes, outerR, innerR) {
+            let rot = Math.PI / 2 * 3;
+            let step = Math.PI / spikes;
+            ctx.beginPath();
+            ctx.moveTo(cx, cy - outerR);
+            for (let i = 0; i < spikes; i++) {
+                ctx.lineTo(cx + Math.cos(rot) * outerR, cy + Math.sin(rot) * outerR);
+                rot += step;
+                ctx.lineTo(cx + Math.cos(rot) * innerR, cy + Math.sin(rot) * innerR);
+                rot += step;
+            }
+            ctx.closePath();
+        }
+
+        function drawBall() {
+            const b = sim.ball;
+            const theme = THEMES[sim.themeKey];
+
+            for (let i = 0; i < b.trail.length; i++) {
+                const ratio = (i + 1) / b.trail.length;
+                ctx.beginPath();
+                ctx.arc(b.trail[i].x, b.trail[i].y, b.r * ratio * 0.75, 0, Math.PI * 2);
+                ctx.fillStyle = sim.snowMode ? `rgba(249, 115, 22, ${ratio * 0.4})` : `rgba(255, 255, 255, ${ratio * 0.3})`;
+                ctx.fill();
+            }
+
+            ctx.save();
+            ctx.translate(b.x, b.y);
+
+            ctx.beginPath();
+            ctx.arc(2, 2.5, b.r, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(0,0,0,0.45)';
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.arc(0, 0, b.r, 0, Math.PI * 2);
+            ctx.fillStyle = sim.snowMode ? '#f97316' : (theme.ballType === 'wc' ? '#fef08a' : '#ffffff');
+            ctx.fill();
+            ctx.clip();
+
+            ctx.rotate(b.spin);
+
+            if (theme.ballType === 'ucl') {
+                ctx.fillStyle = '#1d4ed8';
+                for (let i = 0; i < 5; i++) {
+                    ctx.save();
+                    ctx.rotate((i * Math.PI * 2) / 5);
+                    drawStarPolygon(ctx, 0, -b.r * 0.38, 5, b.r * 0.32, b.r * 0.14);
+                    ctx.fill();
+                    ctx.restore();
+                }
+            } else if (theme.ballType === 'uel') {
+                ctx.strokeStyle = '#ea580c';
+                ctx.lineWidth = 3.0;
+                ctx.beginPath();
+                ctx.arc(0, 0, b.r * 0.65, 0, Math.PI);
+                ctx.stroke();
+            } else if (theme.ballType === 'uecl') {
+                ctx.strokeStyle = '#15803d';
+                ctx.lineWidth = 2.6;
+                ctx.beginPath();
+                ctx.moveTo(-b.r, -b.r); ctx.lineTo(b.r, b.r);
+                ctx.stroke();
+            } else {
+                ctx.fillStyle = '#111827';
+                for (let i = 0; i < 4; i++) {
+                    const a = (i * Math.PI) / 2;
+                    ctx.beginPath();
+                    ctx.arc(Math.cos(a) * b.r * 0.72, Math.sin(a) * b.r * 0.72, b.r * 0.34, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+
+            ctx.restore();
+            ctx.beginPath();
+            ctx.arc(b.x, b.y, b.r - 0.4, 0, Math.PI * 2);
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 1.4;
+            ctx.stroke();
+        }
+
+        let lastTs = 0;
+        function mainLoop(ts) {
+            if (!lastTs) lastTs = ts;
+            const dt = Math.min((ts - lastTs) / 1000, 0.05);
+            lastTs = ts;
+
+            updatePhysics(dt);
+            drawStadium(ts);
+
+            requestAnimationFrame(mainLoop);
+        }
+
+        function updatePlayButtonUI() {
+            const btn = document.getElementById('btn-play-pause');
+            const icon = document.getElementById('play-icon');
+            const text = document.getElementById('play-text');
+
+            if (sim.finished) {
+                icon.textContent = '↻';
+                text.textContent = 'Tekrar Oyna';
+                btn.className = 'flex-1 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold py-2.5 px-4 rounded-xl shadow-lg flex items-center justify-center gap-2 transition active:scale-95 text-sm';
+            } else if (sim.running) {
+                icon.textContent = '⏸';
+                text.textContent = 'Duraklat';
+                btn.className = 'flex-1 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold py-2.5 px-4 rounded-xl shadow-lg flex items-center justify-center gap-2 transition active:scale-95 text-sm';
+            } else {
+                icon.textContent = '▶';
+                text.textContent = sim.elapsedSec > 0 ? 'Devam Et' : 'Maçı Başlat';
+                btn.className = 'flex-1 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold py-2.5 px-4 rounded-xl shadow-lg flex items-center justify-center gap-2 transition active:scale-95 text-sm';
+            }
+        }
+
+        function togglePlayPause() {
+            if (sim.finished) {
+                resetMatch(true);
+                return;
+            }
+            sim.running = !sim.running;
+            if (sim.running) {
+                audio.init();
+                if (sim.elapsedSec === 0) audio.playWhistle(false);
+            }
+            updatePlayButtonUI();
+        }
+
+        function resetMatch(autoStart = false) {
+            sim.running = autoStart;
+            sim.finished = false;
+            sim.elapsedSec = 0;
+            sim.simMinute = 0;
+            sim.halfTimeShown = false;
+            sim.goalPauseTimer = 0;
+            sim.celebratingTeam = 0;
+            sim.goals = [];
+            sim.particles = [];
+            sim.team1.score = 0;
+            sim.team2.score = 0;
+
+            document.getElementById('sb-t1-score').textContent = '0';
+            document.getElementById('sb-t2-score').textContent = '0';
+            document.getElementById('sb-clock').textContent = '00:00';
+            document.getElementById('match-status-dot').classList.replace('bg-red-500', 'bg-emerald-500');
+            document.getElementById('goal-swipe-layer').classList.add('hidden');
+            document.getElementById('status-banner').classList.add('opacity-0');
+
+            renderGoalTimeline();
+            setupKickoffPositions();
+            updatePlayButtonUI();
+
+            if (autoStart) {
+                audio.init();
+                audio.playWhistle(false);
+            }
+        }
+
+        window.setTheme = function(key) {
+            if (!THEMES[key]) return;
+            sim.themeKey = key;
+            const t = THEMES[key];
+
+            const badge = document.getElementById('sb-mode-badge');
+            if (t.badgeText) {
+                badge.textContent = t.badgeText;
+                badge.style.backgroundColor = t.badgeBg;
+                badge.style.color = t.badgeColor;
+                badge.style.borderColor = t.badgeBorder;
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+
+            document.querySelectorAll('.theme-btn').forEach(btn => {
+                if (btn.dataset.theme === key) {
+                    btn.className = 'theme-btn bg-emerald-500/25 border-emerald-400 text-white border rounded-xl py-2 px-1 text-[10px] font-bold text-center transition';
+                } else {
+                    btn.className = 'theme-btn bg-slate-900 border-slate-800 text-slate-300 border rounded-xl py-2 px-1 text-[10px] font-bold text-center transition';
+                }
+            });
+        };
+
+        window.setGoalMode = function(mode) {
+            sim.goalMode = mode;
+            document.querySelectorAll('.goal-btn').forEach(btn => {
+                if (btn.dataset.goal === mode) {
+                    btn.className = 'goal-btn bg-amber-500/25 border-amber-400 text-amber-200 border rounded-xl py-2 px-1 text-[10px] font-bold text-center transition';
+                } else {
+                    btn.className = 'goal-btn bg-slate-900 border-slate-800 text-slate-300 border rounded-xl py-2 px-1 text-[10px] font-bold text-center transition';
+                }
+            });
+            setupKickoffPositions();
+        };
+
+        window.setTeamSize = function(size) {
+            sim.teamSize = size;
+            document.querySelectorAll('.size-btn').forEach(btn => {
+                if (parseInt(btn.dataset.size, 10) === size) {
+                    btn.className = 'size-btn bg-emerald-600/30 border border-emerald-400 text-emerald-200 rounded-lg py-1 text-[11px] font-bold transition';
+                } else {
+                    btn.className = 'size-btn bg-slate-900 border border-slate-800 text-slate-300 rounded-lg py-1 text-[11px] font-bold transition';
+                }
+            });
+            resetMatch(false);
+        };
+
+        function syncInputsToState() {
+            sim.team1.name = document.getElementById('inp-t1-name').value.trim() || 'Takım 1';
+            sim.team1.code = (document.getElementById('inp-t1-code').value.trim() || 'T1').toUpperCase();
+            sim.team1.c1 = document.getElementById('inp-t1-c1').value;
+            sim.team1.c2 = document.getElementById('inp-t1-c2').value;
+            sim.team1.pattern = document.getElementById('sel-t1-pattern').value;
+
+            sim.team2.name = document.getElementById('inp-t2-name').value.trim() || 'Takım 2';
+            sim.team2.code = (document.getElementById('inp-t2-code').value.trim() || 'T2').toUpperCase();
+            sim.team2.c1 = document.getElementById('inp-t2-c1').value;
+            sim.team2.c2 = document.getElementById('inp-t2-c2').value;
+            sim.team2.pattern = document.getElementById('sel-t2-pattern').value;
+
+            document.getElementById('sb-t1-name').textContent = sim.team1.name;
+            const b1 = document.getElementById('sb-t1-badge');
+            b1.textContent = sim.team1.code;
+            b1.style.backgroundColor = sim.team1.c1;
+            b1.style.borderColor = sim.team1.c2;
+            b1.style.color = '#ffffff';
+
+            document.getElementById('sb-t2-name').textContent = sim.team2.name;
+            const b2 = document.getElementById('sb-t2-badge');
+            b2.textContent = sim.team2.code;
+            b2.style.backgroundColor = sim.team2.c1;
+            b2.style.borderColor = sim.team2.c2;
+            b2.style.color = '#ffffff';
+
+            resizeCanvas();
+        }
+
+        window.applyPreset = function(key) {
+            const p = PRESETS[key];
+            if (!p) return;
+
+            document.getElementById('inp-t1-name').value = p.t1.name;
+            document.getElementById('inp-t1-code').value = p.t1.code;
+            document.getElementById('inp-t1-c1').value = p.t1.c1;
+            document.getElementById('inp-t1-c2').value = p.t1.c2;
+            document.getElementById('sel-t1-pattern').value = p.t1.pat;
+
+            document.getElementById('inp-t2-name').value = p.t2.name;
+            document.getElementById('inp-t2-code').value = p.t2.code;
+            document.getElementById('inp-t2-c1').value = p.t2.c1;
+            document.getElementById('inp-t2-c2').value = p.t2.c2;
+            document.getElementById('sel-t2-pattern').value = p.t2.pat;
+
+            syncInputsToState();
+            resetMatch(false);
+        };
+
+        document.getElementById('btn-play-pause').addEventListener('click', togglePlayPause);
+        document.getElementById('stadiumCanvas').addEventListener('click', togglePlayPause);
+        document.getElementById('stadiumCanvas').addEventListener('dblclick', () => {
+            if (document.body.classList.contains('reels-mode')) {
+                document.body.classList.remove('reels-mode');
+                resizeCanvas();
+            }
+        });
+        document.getElementById('btn-restart').addEventListener('click', () => resetMatch(false));
+
+        document.getElementById('btn-sound').addEventListener('click', () => {
+            audio.enabled = !audio.enabled;
+            audio.toggleSound(audio.enabled);
+            document.getElementById('sound-icon').textContent = audio.enabled ? '🔊' : '🔇';
+        });
+
+        ['inp-t1-name', 'inp-t1-code', 'inp-t1-c1', 'inp-t1-c2', 'sel-t1-pattern',
+         'inp-t2-name', 'inp-t2-code', 'inp-t2-c1', 'inp-t2-c2', 'sel-t2-pattern'].forEach(id => {
+            document.getElementById(id).addEventListener('input', syncInputsToState);
+            document.getElementById(id).addEventListener('change', syncInputsToState);
+        });
+
+        document.getElementById('chk-snow').addEventListener('change', (e) => {
+            sim.snowMode = e.target.checked;
+        });
+
+        const chkNoEarly = document.getElementById('chk-no-early');
+        if (chkNoEarly) {
+            chkNoEarly.addEventListener('change', (e) => {
+                sim.noEarlyGoals = e.target.checked;
+            });
+        }
+
+        document.getElementById('rng-speed').addEventListener('input', (e) => {
+            sim.speedMult = parseFloat(e.target.value);
+            document.getElementById('lbl-speed').textContent = `${sim.speedMult.toFixed(1)}x`;
+        });
+
+        document.getElementById('sel-duration').addEventListener('change', (e) => {
+            sim.totalDuration = parseInt(e.target.value, 10);
+            resetMatch(false);
+        });
+
+        document.getElementById('enter-reels-btn').addEventListener('click', () => {
+            document.body.classList.add('reels-mode');
+            resizeCanvas();
+        });
+        document.getElementById('exit-reels-btn').addEventListener('click', () => {
+            document.body.classList.remove('reels-mode');
+            resizeCanvas();
+        });
+
+        window.onload = function() {
+            syncInputsToState();
+            setTheme('LEAGUE');
+            setGoalMode('FEW');
+            resizeCanvas();
+            setupKickoffPositions();
+            requestAnimationFrame(mainLoop);
+        };
+    </script>
+</body>
+</html>
